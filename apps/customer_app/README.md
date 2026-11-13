@@ -34,6 +34,14 @@ flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/a
 البناء الحالي موقّع بمفتاح debug — صالح للتجربة والتوزيع الداخلي، وليس للنشر
 على Google Play.
 
+### ملاحظة بناء: إصدار AndroidX مثبَّت
+
+`flutter_secure_storage 11.2.0` يسحب `com.google.crypto.tink:tink-android:1.23.0`،
+وهذا الـ POM يثبّت `androidx.annotation:annotation-jvm` على **1.8.2** — إصدار لم
+يُنشر قط (السلسلة تنتقل من 1.8.1 إلى 1.9.0)، فيفشل البناء عند حل اعتماديات
+الإضافة. `android/build.gradle.kts` يفرض `annotation-jvm:1.9.1` على كل
+المشاريع الفرعية. الحل مؤقت، ويُزال عندما يصدر إصدار من tink بلا هذا الخطأ.
+
 ## علاقة التطبيق بالباك اند
 
 - **لا يعدّل هذا المشروع شيئاً في `backend/`.** العقد هو `backend/schema.yml`،
