@@ -84,16 +84,27 @@ class AccountView extends GetView<SessionController> {
               ),
             ),
             const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => _confirmSignOut(context),
-              icon: const Icon(Icons.logout),
-              label: const Text('تسجيل الخروج'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: scheme.error,
-                side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
-                minimumSize: const Size.fromHeight(48),
-              ),
-            ),
+            Obx(() {
+              // إبطال التوكن على الخادم نداء شبكة حقيقي؛ بلا مؤشر يبدو الزر
+              // كأنه لم يستجب، خاصة على اتصال بطيء.
+              final busy = controller.busy.value;
+              return OutlinedButton.icon(
+                onPressed: busy ? null : () => _confirmSignOut(context),
+                icon: busy
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.logout),
+                label: Text(busy ? 'جارٍ الخروج…' : 'تسجيل الخروج'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: scheme.error,
+                  side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              );
+            }),
           ],
         );
       }),

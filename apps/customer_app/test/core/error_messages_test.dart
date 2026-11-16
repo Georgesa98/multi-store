@@ -30,7 +30,7 @@ void main() {
       expect(message, 'العنصر المطلوب غير موجود.');
     });
 
-    test('يعرض رسالة التحقق القادمة من الحقول', () {
+    test('يترجم خطأ الحقل القادم من DRF بدل عرضه بالإنجليزية', () {
       final message = describeApiError(
         ApiException(
           message: 'Enter a valid email address.',
@@ -41,7 +41,54 @@ void main() {
         ),
       );
 
-      expect(message, contains('valid email'));
+      expect(message, 'شكل البريد الإلكتروني غير صحيح.');
+      expect(message, isNot(contains('valid email')));
+    });
+
+    test('يشرح البريد المستخدم مسبقاً كما يرسله الخادم فعلاً', () {
+      final message = describeApiError(
+        ApiException(
+          message: 'An account with this email already exists.',
+          statusCode: 400,
+          fieldErrors: const {
+            'email': ['An account with this email already exists.'],
+          },
+        ),
+      );
+
+      expect(message, 'هذا البريد الإلكتروني مستخدم بحساب آخر.');
+    });
+
+    test('الحقل غير المعروف يقول أين المشكلة بلا نص إنجليزي', () {
+      final message = describeApiError(
+        ApiException(
+          message: 'Something odd.',
+          statusCode: 400,
+          fieldErrors: const {
+            'phone': ['Something odd.'],
+          },
+        ),
+      );
+
+      expect(message, 'رقم الهاتف: قيمة غير مقبولة.');
+    });
+
+    test('أخطاء عدة حقول تُعرض بأسطر منفصلة', () {
+      final message = describeApiError(
+        ApiException(
+          message: 'Invalid input.',
+          statusCode: 400,
+          fieldErrors: const {
+            'full_name': ['This field may not be blank.'],
+            'password': ['This password is too common.'],
+          },
+        ),
+      );
+
+      expect(message.split('\n'), [
+        'الاسم الكامل مطلوب.',
+        'كلمة المرور شائعة جداً، اختر كلمة أقوى.',
+      ]);
     });
 
     test('يتعامل مع خطأ غير معروف بلا انفجار', () {

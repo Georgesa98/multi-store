@@ -53,12 +53,17 @@ class AuthRepository {
   }
 
   /// تسجيل الخروج: إبطال الـ refresh على الخادم أهم من نجاح النداء نفسه.
-  /// إن فشل (شبكة مقطوعة، توكن منتهٍ) نمسح المحلي على أي حال.
+  /// إن فشل (شبكة مقطوعة، توكن منتهٍ) نمسح المحلي على أي حال، ولا ننتظره
+  /// أكثر من [revokeTimeout] حتى لا يعلق المستخدم على شاشة الحساب.
+  static const revokeTimeout = Duration(seconds: 8);
+
   Future<void> logout() async {
     final refresh = await _storage.readRefresh();
     try {
       if (refresh != null && refresh.isNotEmpty) {
-        await _api.post(ApiConstants.logoutPath, data: {'refresh': refresh});
+        await _api
+            .post(ApiConstants.logoutPath, data: {'refresh': refresh})
+            .timeout(revokeTimeout);
       }
     } catch (_) {
       // متعمّد: الخروج المحلي لا يُمنع بفشل الشبكة.
