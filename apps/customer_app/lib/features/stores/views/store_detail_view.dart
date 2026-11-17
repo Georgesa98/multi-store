@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../controllers/store_detail_controller.dart';
 import '../models/store_public.dart';
@@ -76,7 +77,7 @@ class _DetailBody extends StatelessWidget {
                         store.isOpen ? Icons.check_circle_outline : Icons.schedule,
                         size: 16,
                         color: store.isOpen
-                            ? Theme.of(context).colorScheme.primary
+                            ? AppColors.cyanInk
                             : Theme.of(context).colorScheme.outline,
                       ),
                       const SizedBox(width: 5),
@@ -84,7 +85,7 @@ class _DetailBody extends StatelessWidget {
                         store.isOpen ? 'مفتوح الآن' : 'مغلق الآن',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: store.isOpen
-                              ? Theme.of(context).colorScheme.primary
+                              ? AppColors.cyanInk
                               : Theme.of(context).colorScheme.outline,
                         ),
                       ),

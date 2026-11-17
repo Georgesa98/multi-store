@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
+
 /// ترويسة الهوية المستخدمة في شاشات الدخول والتسجيل.
 class AppBrandHeader extends StatelessWidget {
   const AppBrandHeader({
@@ -22,13 +24,13 @@ class AppBrandHeader extends StatelessWidget {
           height: 72,
           width: 72,
           decoration: BoxDecoration(
-            color: scheme.primaryContainer,
+            color: AppColors.midnight,
             borderRadius: BorderRadius.circular(22),
           ),
-          child: Icon(
+          child: const Icon(
             Icons.storefront_outlined,
             size: 38,
-            color: scheme.onPrimaryContainer,
+            color: AppColors.cyan,
           ),
         ),
         const SizedBox(height: 18),

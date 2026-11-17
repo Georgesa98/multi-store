@@ -31,31 +31,36 @@ class MainShellView extends GetView<ShellController> {
             AccountView(),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: controller.index.value,
-          onDestinationSelected: controller.select,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront),
-              label: 'المتاجر',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.shopping_bag_outlined),
-              selectedIcon: Icon(Icons.shopping_bag),
-              label: 'السلة',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long),
-              label: 'طلباتي',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'حسابي',
-            ),
-          ],
+        // `SafeArea` سفلية: الشاشة تمتد تحت شريط التنقّل، فبدونها يقبع الشريط
+        // فوق مؤشّر الإيماءات مباشرة.
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: NavigationBar(
+            selectedIndex: controller.index.value,
+            onDestinationSelected: controller.select,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.storefront_outlined),
+                selectedIcon: Icon(Icons.storefront),
+                label: 'المتاجر',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.shopping_bag_outlined),
+                selectedIcon: Icon(Icons.shopping_bag),
+                label: 'السلة',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: 'طلباتي',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'حسابي',
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- خلفية الأيقونة التكيّفية: كحلي الهوية. الشكل نفسه في ic_launcher_foreground. -->
+    <color name="ic_launcher_background">#0B1F3A</color>
+</resources>
