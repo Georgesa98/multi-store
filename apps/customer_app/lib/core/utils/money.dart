@@ -26,3 +26,18 @@ String formatMoney(String raw, {String currency = 'ل.س'}) {
   final sign = negative ? '-' : '';
   return '$sign$whole.$decimals $currency';
 }
+
+/// رمز العملة كما يصل من الخادم (`SYP`) إلى ما يُكتب بعد المبلغ.
+///
+/// الخادم يرسل رمزاً تقنياً؛ عرض `SYP` بجانب رقم عربي يبدو كنص إنجليزي سائب.
+String currencyLabel(String code) {
+  switch (code.trim().toUpperCase()) {
+    case 'SYP':
+      return 'ل.س';
+    case 'USD':
+      return r'$';
+    default:
+      final normalized = code.trim();
+      return normalized.isEmpty ? 'ل.س' : normalized;
+  }
+}

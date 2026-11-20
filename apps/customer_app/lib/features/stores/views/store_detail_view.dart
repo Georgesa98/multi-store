@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../controllers/store_detail_controller.dart';
@@ -109,6 +110,22 @@ class _DetailBody extends StatelessWidget {
           const SizedBox(height: 18),
           Text(store.description),
         ],
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 48,
+          child: FilledButton.icon(
+            onPressed: () => Get.toNamed(
+              AppRoutes.catalog,
+              parameters: {
+                'slug': store.slug,
+                'name': store.name,
+                'currency': store.currency,
+              },
+            ),
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('تصفح المتجر'),
+          ),
+        ),
         if (detail.phone.isNotEmpty) ...[
           const SizedBox(height: 14),
           Row(

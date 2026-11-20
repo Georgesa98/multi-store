@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import '../../features/auth/bindings/auth_bindings.dart';
 import '../../features/auth/views/login_view.dart';
 import '../../features/auth/views/register_view.dart';
+import '../../features/catalog/bindings/catalog_bindings.dart';
+import '../../features/catalog/views/catalog_view.dart';
+import '../../features/catalog/views/product_detail_view.dart';
 import '../../features/shell/bindings/shell_binding.dart';
 import '../../features/shell/views/main_shell_view.dart';
 import '../../features/splash/bindings/splash_binding.dart';
@@ -37,6 +40,20 @@ class AppPages {
       page: () => const MainShellView(),
       binding: ShellBinding(),
       transition: Transition.fadeIn,
+    ),
+    // المسارات الأطول أولاً: مطابقة المسار في GetX لا يجب أن تلتقط
+    // `/stores/:slug` كتالوجَ المتجر.
+    GetPage(
+      name: AppRoutes.productDetail,
+      page: () => const ProductDetailView(),
+      binding: ProductDetailBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppRoutes.catalog,
+      page: () => const CatalogView(),
+      binding: CatalogBinding(),
+      transition: Transition.rightToLeft,
     ),
     GetPage(
       name: AppRoutes.storeDetail,

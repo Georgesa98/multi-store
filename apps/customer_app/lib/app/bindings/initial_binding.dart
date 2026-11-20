@@ -8,6 +8,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/storage/token_storage.dart';
 import '../../features/auth/controllers/session_controller.dart';
 import '../../features/auth/repositories/auth_repository.dart';
+import '../../features/catalog/repositories/catalog_repository.dart';
 import '../../features/stores/repositories/store_repository.dart';
 
 /// تُنفَّذ مرة واحدة قبل أول شاشة: التخزين، عميل HTTP، المستودعات، والجلسة.
@@ -49,12 +50,14 @@ class InitialBinding extends Bindings {
     final apiClient = ApiClient(dio);
     final authRepository = AuthRepository(apiClient, storage);
     final storeRepository = StoreRepository(apiClient);
+    final catalogRepository = CatalogRepository(apiClient);
 
     Get.put<TokenStorage>(storage, permanent: true);
     Get.put<SessionEvents>(sessionEvents, permanent: true);
     Get.put<ApiClient>(apiClient, permanent: true);
     Get.put<AuthRepository>(authRepository, permanent: true);
     Get.put<StoreRepository>(storeRepository, permanent: true);
+    Get.put<CatalogRepository>(catalogRepository, permanent: true);
     Get.put<SessionController>(
       SessionController(authRepository, storage, sessionEvents),
       permanent: true,

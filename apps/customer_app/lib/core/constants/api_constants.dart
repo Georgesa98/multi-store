@@ -35,4 +35,14 @@ class ApiConstants {
   static const storesPath = 'stores/';
 
   static String storePath(String slug) => 'stores/$slug/';
+
+  /// الأقسام تُعيد مصفوفة بلا ترقيم: عددها صغير ومحدود لكل متجر.
+  static String storeCategoriesPath(String storeSlug) =>
+      'stores/$storeSlug/categories/';
+
+  static String storeProductsPath(String storeSlug) =>
+      'stores/$storeSlug/products/';
+
+  static String storeProductPath(String storeSlug, String productSlug) =>
+      'stores/$storeSlug/products/$productSlug/';
 }

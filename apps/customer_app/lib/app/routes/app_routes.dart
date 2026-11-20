@@ -7,4 +7,10 @@ abstract class AppRoutes {
 
   /// يحتاج وسيطاً: `Get.toNamed(AppRoutes.storeDetail, parameters: {'slug': ...})`.
   static const storeDetail = '/stores/:slug';
+
+  /// كتالوج المتجر. الوسائط: `slug`, `name`, `currency`.
+  static const catalog = '/stores/:slug/catalog';
+
+  /// منتج واحد. الوسائط: `slug`, `product`, `currency`.
+  static const productDetail = '/stores/:slug/products/:product';
 }
