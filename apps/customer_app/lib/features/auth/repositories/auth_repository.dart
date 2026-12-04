@@ -52,6 +52,20 @@ class AuthRepository {
     return AppUser.fromJson(readMap(data));
   }
 
+  Future<AppUser> updateProfile({
+    required String fullName,
+    String phone = '',
+  }) async {
+    final data = await _api.patch(
+      ApiConstants.mePath,
+      data: {
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+      },
+    );
+    return AppUser.fromJson(readMap(data));
+  }
+
   /// تسجيل الخروج: إبطال الـ refresh على الخادم أهم من نجاح النداء نفسه.
   /// إن فشل (شبكة مقطوعة، توكن منتهٍ) نمسح المحلي على أي حال، ولا ننتظره
   /// أكثر من [revokeTimeout] حتى لا يعلق المستخدم على شاشة الحساب.

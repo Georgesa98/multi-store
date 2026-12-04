@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/app_error_view.dart';
+import '../../shell/widgets/shell_scaffold.dart';
 import '../controllers/store_detail_controller.dart';
 import '../models/store_public.dart';
 import '../widgets/store_avatar.dart';
@@ -13,7 +14,7 @@ class StoreDetailView extends GetView<StoreDetailController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ShellScaffold(
       appBar: AppBar(
         title: Obx(
           () => Text(
@@ -112,17 +113,25 @@ class _DetailBody extends StatelessWidget {
         ],
         const SizedBox(height: 18),
         SizedBox(
-          height: 48,
+          height: 52,
           child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.midnight,
+              foregroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
             onPressed: () => Get.toNamed(
-              AppRoutes.catalog,
+              AppRoutes.catalogOf(store.slug),
               parameters: {
                 'slug': store.slug,
+                'store': store.id,
                 'name': store.name,
                 'currency': store.currency,
               },
             ),
-            icon: const Icon(Icons.storefront_outlined),
+            icon: const Icon(Icons.storefront_rounded),
             label: const Text('تصفح المتجر'),
           ),
         ),

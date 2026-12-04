@@ -5,6 +5,7 @@ import '../../../app/routes/app_routes.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../shell/widgets/shell_scaffold.dart';
 import '../controllers/catalog_controller.dart';
 import '../widgets/category_strip.dart';
 import '../widgets/product_card.dart';
@@ -17,7 +18,7 @@ class CatalogView extends GetView<CatalogController> {
   Widget build(BuildContext context) {
     final currency = currencyLabel(controller.currencyCode);
 
-    return Scaffold(
+    return ShellScaffold(
       appBar: AppBar(
         title: Text(
           controller.storeName,
@@ -76,7 +77,7 @@ class CatalogView extends GetView<CatalogController> {
                 onRefresh: () => controller.load(refresh: true),
                 child: ListView.separated(
                   controller: controller.scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount:
                       products.length + (controller.hasMore.value ? 1 : 0),
@@ -100,9 +101,14 @@ class CatalogView extends GetView<CatalogController> {
                       product: product,
                       currency: currency,
                       onTap: () => Get.toNamed(
-                        AppRoutes.productDetail,
+                        AppRoutes.productDetailOf(
+                          controller.storeSlug,
+                          product.slug,
+                        ),
                         parameters: {
                           'slug': controller.storeSlug,
+                          'store': controller.storeId,
+                          'name': controller.storeName,
                           'product': product.slug,
                           'currency': controller.currencyCode,
                         },

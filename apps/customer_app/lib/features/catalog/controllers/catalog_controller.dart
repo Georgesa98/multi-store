@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/error_messages.dart';
+import '../../stores/repositories/store_repository.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
 import '../repositories/catalog_repository.dart';
@@ -13,13 +14,17 @@ import '../repositories/catalog_repository.dart';
 class CatalogController extends GetxController {
   CatalogController(
     this._repository,
+    this._stores,
     this.storeSlug,
+    this.storeId,
     this.storeName,
     this.currencyCode,
   );
 
   final CatalogRepository _repository;
+  final StoreRepository _stores;
   final String storeSlug;
+  String storeId;
   final String storeName;
   final String currencyCode;
 
@@ -42,8 +47,24 @@ class CatalogController extends GetxController {
   void onInit() {
     super.onInit();
     scrollController.addListener(_onScroll);
-    loadCategories();
-    load();
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    await _resolveStoreId();
+    await loadCategories();
+    await load();
+  }
+
+  /// معرّف المتجر UUID مطلوب لفتح السلة؛ إن لم يصل من المسار نقرأه من تفاصيل المتجر.
+  Future<void> _resolveStoreId() async {
+    if (storeId.isNotEmpty || storeSlug.isEmpty) return;
+    try {
+      final detail = await _stores.detail(storeSlug);
+      storeId = detail.store.id;
+    } catch (_) {
+      // فشل الجلب يُعالَج عند الإضافة للسلة من صفحة المنتج.
+    }
   }
 
   /// فشل الأقسام لا يُسقط الشاشة: المنتجات تُعرض وحدها بلا مرشّحات.

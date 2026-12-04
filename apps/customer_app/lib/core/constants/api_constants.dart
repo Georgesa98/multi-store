@@ -45,4 +45,63 @@ class ApiConstants {
 
   static String storeProductPath(String storeSlug, String productSlug) =>
       'stores/$storeSlug/products/$productSlug/';
+
+  // ---------------------------------------------------------------------------
+  // Cart (جلسة مسجّل)
+  // ---------------------------------------------------------------------------
+
+  static const cartsPath = 'carts/';
+
+  static String cartItemsPath(String cartId) => 'carts/$cartId/items/';
+
+  static String cartItemPath(String cartId, String itemId) =>
+      'carts/$cartId/items/$itemId/';
+
+  static String cartClearPath(String cartId) => 'carts/$cartId/clear/';
+
+  static String cartCouponPath(String cartId) => 'carts/$cartId/coupon/';
+
+  // ---------------------------------------------------------------------------
+  // Addresses
+  // ---------------------------------------------------------------------------
+
+  static const addressesPath = 'addresses/';
+
+  static String addressPath(String id) => 'addresses/$id/';
+
+  static String addressSetDefaultPath(String id) => 'addresses/$id/set-default/';
+
+  // ---------------------------------------------------------------------------
+  // Checkout & orders
+  // ---------------------------------------------------------------------------
+
+  static const checkoutPreviewPath = 'checkout/preview/';
+  static const checkoutPath = 'checkout/';
+  static const checkoutGroupsPath = 'checkout-groups/';
+
+  static String checkoutGroupPath(String id) => 'checkout-groups/$id/';
+
+  static const ordersPath = 'orders/';
+
+  static String orderPath(String id) => 'orders/$id/';
+
+  static String orderTimelinePath(String id) => 'orders/$id/timeline/';
+
+  static String orderCancelPath(String id) => 'orders/$id/cancel/';
+
+  static String orderWsTicketPath(String id) => 'orders/$id/ws-ticket/';
+
+  static String orderItemReviewPath(String orderItemId) =>
+      'order-items/$orderItemId/review/';
+
+  // ---------------------------------------------------------------------------
+  // Notifications
+  // ---------------------------------------------------------------------------
+
+  static const notificationsPath = 'notifications/';
+
+  static String notificationReadPath(String id) => 'notifications/$id/read/';
+
+  static const notificationsReadAllPath = 'notifications/read-all/';
 }
+

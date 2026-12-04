@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../auth/controllers/session_controller.dart';
 
 class AccountView extends GetView<SessionController> {
@@ -80,6 +81,35 @@ class AccountView extends GetView<SessionController> {
                       title: const Text('رقم الهاتف'),
                       subtitle: Text(user.phone),
                     ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('تعديل الملف الشخصي'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => Get.toNamed(AppRoutes.profileEdit),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: const Text('عناوين التوصيل'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => Get.toNamed(AppRoutes.addresses),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: const Text('الإشعارات'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => Get.toNamed(AppRoutes.notifications),
+                  ),
                 ],
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../controllers/stores_controller.dart';
@@ -14,7 +15,18 @@ class StoresView extends GetView<StoresController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المتاجر'),
+        title: Column(
+          children: [
+            const Text('المتاجر'),
+            Text(
+              'اكتشف متاجرك المفضّلة',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.cyanInk,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ],
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
           child: Padding(
@@ -77,7 +89,7 @@ class StoresView extends GetView<StoresController> {
           onRefresh: () => controller.load(refresh: true),
           child: ListView.separated(
             controller: controller.scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: controller.stores.length + (controller.hasMore.value ? 1 : 0),
             separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -99,8 +111,13 @@ class StoresView extends GetView<StoresController> {
               return StoreCard(
                 store: store,
                 onTap: () => Get.toNamed(
-                  AppRoutes.storeDetail,
-                  parameters: {'slug': store.slug},
+                  AppRoutes.storeDetailOf(store.slug),
+                  parameters: {
+                    'slug': store.slug,
+                    'store': store.id,
+                    'name': store.name,
+                    'currency': store.currency,
+                  },
                 ),
               );
             },

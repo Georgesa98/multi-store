@@ -6,9 +6,16 @@ import '../../core/api/auth_interceptor.dart';
 import '../../core/api/session_events.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/storage/token_storage.dart';
+import '../../features/addresses/repositories/address_repository.dart';
 import '../../features/auth/controllers/session_controller.dart';
 import '../../features/auth/repositories/auth_repository.dart';
+import '../../features/cart/controllers/cart_session_controller.dart';
+import '../../features/cart/repositories/cart_repository.dart';
 import '../../features/catalog/repositories/catalog_repository.dart';
+import '../../features/checkout/repositories/checkout_repository.dart';
+import '../../features/notifications/repositories/notification_repository.dart';
+import '../../features/orders/repositories/order_repository.dart';
+import '../../features/reviews/repositories/review_repository.dart';
 import '../../features/stores/repositories/store_repository.dart';
 
 /// تُنفَّذ مرة واحدة قبل أول شاشة: التخزين، عميل HTTP، المستودعات، والجلسة.
@@ -51,6 +58,12 @@ class InitialBinding extends Bindings {
     final authRepository = AuthRepository(apiClient, storage);
     final storeRepository = StoreRepository(apiClient);
     final catalogRepository = CatalogRepository(apiClient);
+    final cartRepository = CartRepository(apiClient);
+    final addressRepository = AddressRepository(apiClient);
+    final checkoutRepository = CheckoutRepository(apiClient);
+    final orderRepository = OrderRepository(apiClient);
+    final reviewRepository = ReviewRepository(apiClient);
+    final notificationRepository = NotificationRepository(apiClient);
 
     Get.put<TokenStorage>(storage, permanent: true);
     Get.put<SessionEvents>(sessionEvents, permanent: true);
@@ -58,8 +71,16 @@ class InitialBinding extends Bindings {
     Get.put<AuthRepository>(authRepository, permanent: true);
     Get.put<StoreRepository>(storeRepository, permanent: true);
     Get.put<CatalogRepository>(catalogRepository, permanent: true);
-    Get.put<SessionController>(
-      SessionController(authRepository, storage, sessionEvents),
+    Get.put<CartRepository>(cartRepository, permanent: true);
+    Get.put<AddressRepository>(addressRepository, permanent: true);
+    Get.put<CheckoutRepository>(checkoutRepository, permanent: true);
+    Get.put<OrderRepository>(orderRepository, permanent: true);
+    Get.put<ReviewRepository>(reviewRepository, permanent: true);
+    Get.put<NotificationRepository>(notificationRepository, permanent: true);
+    final session = SessionController(authRepository, storage, sessionEvents);
+    Get.put<SessionController>(session, permanent: true);
+    Get.put<CartSessionController>(
+      CartSessionController(cartRepository, session),
       permanent: true,
     );
   }

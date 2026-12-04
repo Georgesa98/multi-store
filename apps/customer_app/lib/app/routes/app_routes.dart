@@ -5,12 +5,34 @@ abstract class AppRoutes {
   static const register = '/register';
   static const shell = '/home';
 
-  /// يحتاج وسيطاً: `Get.toNamed(AppRoutes.storeDetail, parameters: {'slug': ...})`.
+  /// قالب المسار في [AppPages]. للتنقّل استخدم [storeDetailOf].
   static const storeDetail = '/stores/:slug';
 
-  /// كتالوج المتجر. الوسائط: `slug`, `name`, `currency`.
+  /// كتالوج المتجر. للتنقّل استخدم [catalogOf].
   static const catalog = '/stores/:slug/catalog';
 
-  /// منتج واحد. الوسائط: `slug`, `product`, `currency`.
+  /// منتج واحد. للتنقّل استخدم [productDetailOf].
   static const productDetail = '/stores/:slug/products/:product';
+
+  /// مسار جاهز للتنقّل — GetX لا يستبدل `:slug` من الوسائط وحسبها.
+  static String storeDetailOf(String slug) =>
+      '/stores/${Uri.encodeComponent(slug)}';
+
+  static String catalogOf(String slug) =>
+      '/stores/${Uri.encodeComponent(slug)}/catalog';
+
+  static String productDetailOf(String slug, String product) =>
+      '/stores/${Uri.encodeComponent(slug)}/products/${Uri.encodeComponent(product)}';
+
+  static const addresses = '/addresses';
+  static const addressForm = '/addresses/form';
+  static const checkout = '/checkout';
+  static const checkoutSuccess = '/checkout/success';
+  static const orderDetail = '/orders/:id';
+
+  static String orderDetailOf(String id) =>
+      '/orders/${Uri.encodeComponent(id)}';
+
+  static const profileEdit = '/account/profile';
+  static const notifications = '/notifications';
 }
