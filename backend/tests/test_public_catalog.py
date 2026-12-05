@@ -1,9 +1,16 @@
 """Public store and catalogue browsing, plus delivery quoting."""
 
+from datetime import timedelta
+from decimal import Decimal
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
+from analytics.models import DailyProductStat
+from analytics.services import report_date
 from catalog import services as catalog_services
+from catalog.models import Product, ProductVariant
 from core.enums import ProductStatus, StoreStatus
 from tests.factories import zone_for_store
 
@@ -153,6 +160,185 @@ class TestCatalogue:
 
         assert response.status_code == 200
         assert len(response.data) == 1
+
+
+class TestMarketplaceProducts:
+    def test_only_active_products_of_active_stores(self, api_client, store, other_store):
+        _active_product(store, name="Margherita")
+        catalog_services.create_product(store=store, name="Draft Pizza")
+        catalog_services.create_product(
+            store=store, name="Hidden Pizza", status=ProductStatus.ACTIVE, is_available=False
+        )
+        _active_product(other_store, name="Burger")
+        other_store.status = StoreStatus.SUSPENDED
+        other_store.save(update_fields=["status"])
+
+        response = api_client.get(reverse("public:product-list"))
+
+        assert response.status_code == 200
+        assert [row["name"] for row in response.data["results"]] == ["Margherita"]
+
+    def test_search_crosses_stores(self, api_client, store, other_store):
+        _active_product(store, name="Margherita")
+        _active_product(other_store, name="Chicken Shawarma")
+
+        response = api_client.get(reverse("public:product-list"), {"q": "shawarma"})
+
+        assert [row["name"] for row in response.data["results"]] == ["Chicken Shawarma"]
+
+    def test_store_filter(self, api_client, store, other_store):
+        _active_product(store, name="Margherita")
+        _active_product(other_store, name="Burger")
+
+        response = api_client.get(reverse("public:product-list"), {"store": other_store.slug})
+
+        assert [row["name"] for row in response.data["results"]] == ["Burger"]
+
+    def test_category_filter_is_a_name(self, api_client, store, other_store):
+        for shop, name in ((store, "Cola"), (other_store, "Ayran")):
+            category = shop.categories.create(name="Drinks", slug="drinks")
+            product, _ = _active_product(shop, name=name)
+            product.category = category
+            product.save(update_fields=["category"])
+
+        response = api_client.get(reverse("public:product-list"), {"category": "drinks"})
+
+        assert [row["name"] for row in response.data["results"]] == ["Ayran", "Cola"]
+
+    def test_price_and_stock_filters(self, api_client, store):
+        _active_product(store, name="Cheap", price="1000.00", stock=3)
+        _active_product(store, name="Pricey", price="90000.00", stock=0)
+
+        cheap = api_client.get(reverse("public:product-list"), {"max_price": "5000"})
+        in_stock = api_client.get(reverse("public:product-list"), {"in_stock": "true"})
+
+        assert [row["name"] for row in cheap.data["results"]] == ["Cheap"]
+        assert [row["name"] for row in in_stock.data["results"]] == ["Cheap"]
+
+    def test_ordering_by_price(self, api_client, store):
+        _active_product(store, name="Pricey", price="90000.00")
+        _active_product(store, name="Cheap", price="1000.00")
+
+        response = api_client.get(reverse("public:product-list"), {"ordering": "price"})
+
+        assert [row["name"] for row in response.data["results"]] == ["Cheap", "Pricey"]
+
+    def test_ordering_by_sold_count(self, api_client, store):
+        slow, _ = _active_product(store, name="Slow")
+        fast, _ = _active_product(store, name="Fast")
+        Product.objects.filter(pk=slow.pk).update(sold_count=2)
+        Product.objects.filter(pk=fast.pk).update(sold_count=9)
+
+        response = api_client.get(reverse("public:product-list"), {"ordering": "-sold_count"})
+
+        assert [row["name"] for row in response.data["results"]] == ["Fast", "Slow"]
+
+    def test_ordering_by_rating(self, api_client, store):
+        low, _ = _active_product(store, name="Low")
+        high, _ = _active_product(store, name="High")
+        Product.objects.filter(pk=low.pk).update(avg_rating=Decimal("3.00"))
+        Product.objects.filter(pk=high.pk).update(avg_rating=Decimal("4.80"))
+
+        response = api_client.get(reverse("public:product-list"), {"ordering": "-avg_rating"})
+
+        assert [row["name"] for row in response.data["results"]] == ["High", "Low"]
+
+    def test_ordering_by_newest(self, api_client, store):
+        old, _ = _active_product(store, name="Old")
+        new, _ = _active_product(store, name="New")
+        Product.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=10))
+        Product.objects.filter(pk=new.pk).update(created_at=timezone.now() - timedelta(days=1))
+
+        response = api_client.get(reverse("public:product-list"), {"ordering": "-created_at"})
+
+        assert [row["name"] for row in response.data["results"]] == ["New", "Old"]
+
+    def test_ordering_by_seven_day_sales(self, api_client, store):
+        slow, _ = _active_product(store, name="Slow")
+        fast, _ = _active_product(store, name="Fast")
+        _active_product(store, name="Unsold")
+        for product, quantity in ((slow, 2), (fast, 9)):
+            DailyProductStat.objects.create(
+                store=store,
+                product=product,
+                date=report_date() - timedelta(days=1),
+                qty_sold=quantity,
+                revenue=Decimal(quantity) * Decimal("1000.00"),
+            )
+
+        response = api_client.get(reverse("public:product-list"), {"ordering": "-sold_7d"})
+
+        assert [row["name"] for row in response.data["results"]] == [
+            "Fast",
+            "Slow",
+            "Unsold",
+        ]
+
+    def test_a_bad_price_is_a_400(self, api_client):
+        response = api_client.get(reverse("public:product-list"), {"min_price": "abc"})
+
+        assert response.status_code == 400
+        assert "min_price" in response.data
+
+    def test_a_row_carries_its_store(self, api_client, store):
+        _active_product(store, name="Margherita")
+
+        row = api_client.get(reverse("public:product-list")).data["results"][0]
+
+        assert row["store"]["slug"] == store.slug
+        assert row["store"]["name"] == store.name
+
+    def test_count_does_not_multiply_by_variants(self, api_client, store):
+        product, _ = _active_product(store, name="Margherita")
+        catalog_services.add_variant(product=product, price="14000.00", label="Large", stock_qty=2)
+
+        response = api_client.get(reverse("public:product-list"))
+
+        assert response.data["count"] == 1
+
+
+class TestMarketplaceCategories:
+    def test_same_name_across_stores_is_one_row(self, api_client, store, other_store):
+        for shop, name in ((store, "Cola"), (other_store, "Ayran")):
+            category = shop.categories.create(name="Drinks", slug="drinks")
+            product, _ = _active_product(shop, name=name)
+            product.category = category
+            product.save(update_fields=["category"])
+
+        response = api_client.get(reverse("public:category-list"))
+
+        assert response.status_code == 200
+        assert response.data == [{"name": "Drinks", "product_count": 2, "store_count": 2}]
+
+    def test_inactive_products_and_stores_are_not_counted(self, api_client, store, other_store):
+        category = store.categories.create(name="Drinks", slug="drinks")
+        cola, _ = _active_product(store, name="Cola")
+        cola.category = category
+        cola.save(update_fields=["category"])
+        catalog_services.create_product(store=store, category=category, name="Draft Cola")
+
+        hidden, hidden_variant = _active_product(store, name="Hidden Cola")
+        hidden.category = category
+        hidden.save(update_fields=["category"])
+        ProductVariant.objects.filter(pk=hidden_variant.pk).update(is_active=False)
+
+        other_category = other_store.categories.create(name="Drinks", slug="drinks")
+        ayran, _ = _active_product(other_store, name="Ayran")
+        ayran.category = other_category
+        ayran.save(update_fields=["category"])
+        other_store.status = StoreStatus.SUSPENDED
+        other_store.save(update_fields=["status"])
+
+        response = api_client.get(reverse("public:category-list"))
+
+        assert response.data == [{"name": "Drinks", "product_count": 1, "store_count": 1}]
+
+    def test_categories_without_products_are_hidden(self, api_client, store):
+        store.categories.create(name="Empty", slug="empty")
+
+        response = api_client.get(reverse("public:category-list"))
+
+        assert response.data == []
 
 
 class TestDeliveryQuote:

@@ -3,6 +3,8 @@
 from django.urls import path
 
 from catalog.views_public import (
+    MarketplaceCategoryListView,
+    MarketplaceProductListView,
     PublicCategoryListView,
     PublicProductDetailView,
     PublicProductListView,
@@ -17,6 +19,8 @@ from stores.views_public import (
 app_name = "public"
 
 urlpatterns = [
+    path("products/", MarketplaceProductListView.as_view(), name="product-list"),
+    path("categories/", MarketplaceCategoryListView.as_view(), name="category-list"),
     path("stores/", PublicStoreListView.as_view(), name="store-list"),
     path(
         "stores/<slug:store_slug>/products/<slug:slug>/",

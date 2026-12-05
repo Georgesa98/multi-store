@@ -103,7 +103,10 @@ class DailyProductStat(TimeStampedModel):
                 fields=["store", "product", "date"], name="uniq_product_stat_per_day"
             )
         ]
-        indexes = [models.Index(fields=["store", "date"])]
+        indexes = [
+            models.Index(fields=["store", "date"]),
+            models.Index(fields=["product", "date"]),
+        ]
 
     def __str__(self):
         return f"{self.product_id} {self.date}: {self.qty_sold}"

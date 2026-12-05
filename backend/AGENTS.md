@@ -300,6 +300,8 @@ back to `ready` without re-offering it to the same company immediately
 | GET/PATCH/DELETE | `addresses/{id}/` | |
 | POST | `addresses/{id}/set-default/` | |
 | GET | `stores/` | browse: `q`, `lat,lng,radius`, `is_open`, ordering |
+| GET | `products/` | marketplace search: `q`, `store`, `category` name, price, `in_stock`; ordering `price`, `sold_count`, `avg_rating`, `created_at`, `sold_7d` |
+| GET | `categories/` | marketplace category index with product and store counts |
 | GET | `stores/{slug}/` | detail + hours + contracted `delivery_companies` |
 | GET | `stores/{slug}/categories/` | |
 | GET | `stores/{slug}/products/` | `category`, `q`, `min_price`, `max_price`, `in_stock` |
@@ -732,7 +734,7 @@ Recorded so they are not re-litigated by accident.
     `{id}` and `{item_pk}` — to a `Text(summary, description)`, and
     `apply_operation_text` puts that on the operation as a drf-spectacular
     `POSTPROCESSING_HOOKS` entry. The text is central rather than written as
-    `@extend_schema(summary=...)` on each view because there are 148 operations
+    `@extend_schema(summary=...)` on each view because there are 150 operations
     across twenty view modules and most views are class-based with several
     methods; the annotation route fails silently when a new endpoint is added
     without one, while here `tests/test_docs.py` asserts that every operation
@@ -883,3 +885,24 @@ Recorded so they are not re-litigated by accident.
     set and that each tag is named exactly once, and a second test pins the six
     group names and their order. Renaming a tag is a contract change: the tag
     string reaches `schema.yml` and any client that files operations by tag.
+
+52. **Discovery is one product resource plus one category index, not a feed
+    endpoint.** `GET /products/` lists every active product of an active store
+    and carries the six orderings a home screen needs: `-sold_count` (popular,
+    the denormalized all-time counter), `-sold_7d` (trending, summed from
+    `DailyProductStat` over the last seven completed days), `-avg_rating`,
+    `-created_at`, `price` and `name`. They are orderings of one queryset rather
+    than `/popular/` and `/trending/` endpoints: the filters are orthogonal, a
+    client picks the section, and there is one serializer and one cache family
+    to keep honest. Price filters and stock use `Exists`, and price ordering a
+    `Subquery`, so a product with several variants is still one row and the
+    paginated `count` is the number of products; `DailyProductStat` gains a
+    `(product, date)` index because the trending subquery filters on both.
+    `GET /categories/` merges same-named categories across stores, because a
+    category slug is unique per store and therefore not a marketplace key; it
+    returns `name` with `product_count` and `store_count`, and `/products/`
+    filters `category` by that name, case-insensitively. Editorial surfaces —
+    featured flags, collections, banners, personalised recommendations — are
+    deliberately absent: they need a model and a ranking rule, and deriving
+    "featured" from sales would just duplicate popular. Both operations are
+    tagged `Browse`, so the Storefront group grows without a new tag.

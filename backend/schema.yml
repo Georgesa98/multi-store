@@ -6011,6 +6011,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       summary: Review a delivered item
+  /api/v1/products/:
+    get:
+      operationId: products_list
+      description: Every active product in an active store. Search with `q`, filter
+        by `store`, `category` name, price or stock, and order by `price`, `sold_count`,
+        `avg_rating`, `created_at`, or `sold_7d` for this week's trending.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category name, case-insensitive
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+        description: At least one active variant in stock
+      - in: query
+        name: max_price
+        schema:
+          type: number
+          format: double
+        description: At least one active variant at or below this price
+      - in: query
+        name: min_price
+        schema:
+          type: number
+          format: double
+        description: At least one active variant at or above this price
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - -avg_rating
+          - -created_at
+          - -name
+          - -price
+          - -sold_7d
+          - -sold_count
+          - avg_rating
+          - created_at
+          - name
+          - price
+          - sold_7d
+          - sold_count
+        description: '`-sold_count` is popular, `-sold_7d` is trending over the last
+          seven days.'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search product name and description
+      - in: query
+        name: store
+        schema:
+          type: string
+        description: Store slug
+      tags:
+      - Browse
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMarketplaceProductList'
+          description: ''
+        '429':
+          description: Too many requests for this endpoint. `Retry-After` carries
+            the number of seconds to wait before retrying.
+          headers:
+            Retry-After:
+              description: Seconds until the next request is allowed.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Search products across stores
+  /api/v1/categories/:
+    get:
+      operationId: categories_list
+      description: Active categories that have products, grouped by name across stores,
+        with the number of products and stores in each. Pass the name as `category`
+        when searching products.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      tags:
+      - Browse
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketplaceCategory'
+          description: ''
+        '429':
+          description: Too many requests for this endpoint. `Retry-After` carries
+            the number of seconds to wait before retrying.
+          headers:
+            Retry-After:
+              description: Seconds until the next request is allowed.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: List marketplace categories
   /api/v1/stores/:
     get:
       operationId: stores_list
@@ -8361,6 +8496,79 @@ components:
           minLength: 1
       required:
       - refresh
+    MarketplaceCategory:
+      type: object
+      properties:
+        name:
+          type: string
+        product_count:
+          type: integer
+        store_count:
+          type: integer
+      required:
+      - name
+      - product_count
+      - store_count
+    MarketplaceProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        category_slug:
+          type: string
+          readOnly: true
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+        price:
+          type: string
+          nullable: true
+          readOnly: true
+        compare_at_price:
+          type: string
+          nullable: true
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        avg_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+        rating_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        sold_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_available:
+          type: boolean
+        store:
+          allOf:
+          - $ref: '#/components/schemas/PublicStoreBrief'
+          readOnly: true
+      required:
+      - category_slug
+      - compare_at_price
+      - id
+      - image
+      - in_stock
+      - name
+      - price
+      - slug
+      - store
     Notification:
       type: object
       properties:
@@ -9305,6 +9513,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LedgerEntry'
+    PaginatedMarketplaceProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketplaceProduct'
     PaginatedNotificationList:
       type: object
       required:
@@ -10538,6 +10769,27 @@ components:
       - alt
       - id
       - url
+    PublicStoreBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 160
+        logo:
+          type: string
+          format: uri
+      required:
+      - id
+      - name
+      - slug
     RegisterRequest:
       type: object
       properties:
