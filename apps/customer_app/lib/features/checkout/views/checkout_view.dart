@@ -7,8 +7,10 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../shell/widgets/shell_scaffold.dart';
+import '../../shell/controllers/shell_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../models/checkout.dart';
+import '../utils/checkout_problem_text.dart';
 
 class CheckoutView extends GetView<CheckoutController> {
   const CheckoutView({super.key});
@@ -138,8 +140,22 @@ class CheckoutView extends GetView<CheckoutController> {
               AppErrorView(message: error, onRetry: controller.loadPreview)
             else if (preview != null) ...[
               if (preview.problems.isNotEmpty)
-                _ProblemsBanner(problems: preview.problems),
-              for (final row in preview.stores) _StoreQuoteCard(quote: row),
+                _ProblemsBanner(
+                  preview: preview,
+                  onFixAddresses: controller.goToAddresses,
+                  onBackToCart: () {
+                    Get.find<ShellController>().select(1);
+                    Get.back();
+                  },
+                ),
+              for (final row in preview.stores)
+                _StoreQuoteCard(
+                  quote: row,
+                  onBackToCart: () {
+                    Get.find<ShellController>().select(1);
+                    Get.back();
+                  },
+                ),
               const SizedBox(height: 12),
               _GrandTotalCard(preview: preview),
             ],
@@ -183,31 +199,94 @@ class CheckoutView extends GetView<CheckoutController> {
 }
 
 class _ProblemsBanner extends StatelessWidget {
-  const _ProblemsBanner({required this.problems});
+  const _ProblemsBanner({
+    required this.preview,
+    required this.onFixAddresses,
+    required this.onBackToCart,
+  });
 
-  final List<String> problems;
+  final CheckoutPreview preview;
+  final VoidCallback onFixAddresses;
+  final VoidCallback onBackToCart;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final unique = <String>{};
+    final items = <CheckoutProblemText>[];
+    for (final row in preview.stores) {
+      final currency = currencyLabel(row.currency);
+      for (final raw in row.problems) {
+        if (!unique.add(raw)) continue;
+        items.add(
+          CheckoutProblemText.fromApi(
+            raw,
+            cartSubtotal: row.subtotal,
+            currencyLabel: currency,
+          ),
+        );
+      }
+    }
+    for (final raw in preview.problems) {
+      if (!unique.add(raw)) continue;
+      items.add(CheckoutProblemText.fromApi(raw));
+    }
+
+    CheckoutProblemKind? primaryKind;
+    for (final item in items) {
+      if (item.kind != CheckoutProblemKind.other) {
+        primaryKind = item.kind;
+        break;
+      }
+    }
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: Theme.of(context).colorScheme.errorContainer,
+      color: theme.colorScheme.errorContainer,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'يوجد مشاكل يجب حلّها:',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              'لا يمكن إتمام الطلب بعد',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const SizedBox(height: 6),
-            for (final problem in problems)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('• $problem'),
+            const SizedBox(height: 8),
+            for (final item in items) ...[
+              Text(
+                item.message,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (item.hint != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  item.hint!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+            ],
+            if (primaryKind == CheckoutProblemKind.minOrder)
+              FilledButton.tonal(
+                onPressed: onBackToCart,
+                child: const Text('العودة للسلة وزيادة الطلب'),
+              )
+            else if (primaryKind == CheckoutProblemKind.missingCoordinates)
+              FilledButton.tonal(
+                onPressed: onFixAddresses,
+                child: const Text('تعديل العناوين'),
+              )
+            else if (primaryKind == CheckoutProblemKind.noCoverage)
+              FilledButton.tonal(
+                onPressed: onFixAddresses,
+                child: const Text('تغيير عنوان التوصيل'),
               ),
           ],
         ),
@@ -217,9 +296,13 @@ class _ProblemsBanner extends StatelessWidget {
 }
 
 class _StoreQuoteCard extends StatelessWidget {
-  const _StoreQuoteCard({required this.quote});
+  const _StoreQuoteCard({
+    required this.quote,
+    required this.onBackToCart,
+  });
 
   final CheckoutStoreQuote quote;
+  final VoidCallback onBackToCart;
 
   @override
   Widget build(BuildContext context) {
@@ -252,18 +335,50 @@ class _StoreQuoteCard extends StatelessWidget {
               bold: true,
             ),
             if (quote.problems.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              for (final p in quote.problems)
-                Text(
-                  p,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontSize: 13,
+              const SizedBox(height: 10),
+              for (final raw in quote.problems)
+                _StoreProblemNote(
+                  text: CheckoutProblemText.fromApi(
+                    raw,
+                    cartSubtotal: quote.subtotal,
+                    currencyLabel: currency,
+                  ),
+                ),
+              if (quote.problems.any((p) =>
+                  CheckoutProblemText.fromApi(
+                    p,
+                    cartSubtotal: quote.subtotal,
+                    currencyLabel: currency,
+                  ).kind ==
+                  CheckoutProblemKind.minOrder))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton(
+                    onPressed: onBackToCart,
+                    child: const Text('زِد منتجات هذا المتجر'),
                   ),
                 ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StoreProblemNote extends StatelessWidget {
+  const _StoreProblemNote({required this.text});
+
+  final CheckoutProblemText text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text.message,
+        style: TextStyle(color: color, fontSize: 13, height: 1.35),
       ),
     );
   }

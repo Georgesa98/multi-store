@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../cart/controllers/cart_session_controller.dart';
+import '../../notifications/controllers/notification_badge_controller.dart';
 import '../controllers/shell_controller.dart';
 
 /// الشريط السفلي الموحّد — يظهر في الصفحة الرئيسية ومسار التصفّح.
@@ -54,9 +55,12 @@ class ShellBottomNav extends GetView<ShellController> {
                 selectedIcon: Icon(Icons.receipt_long),
                 label: 'طلباتي',
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
+              NavigationDestination(
+                icon: _AccountNavIcon(selected: controller.index.value == 3),
+                selectedIcon: const _AccountNavIcon(
+                  selected: true,
+                  showSelectedIcon: true,
+                ),
                 label: 'حسابي',
               ),
             ],
@@ -64,6 +68,30 @@ class ShellBottomNav extends GetView<ShellController> {
         ),
       ),
     );
+  }
+}
+
+class _AccountNavIcon extends StatelessWidget {
+  const _AccountNavIcon({
+    required this.selected,
+    this.showSelectedIcon = false,
+  });
+
+  final bool selected;
+  final bool showSelectedIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      showSelectedIcon ? Icons.person : Icons.person_outline,
+    );
+    if (!Get.isRegistered<NotificationBadgeController>()) return icon;
+    return Obx(() {
+      final count = Get.find<NotificationBadgeController>().count.value;
+      if (count <= 0) return icon;
+      final label = count >= 99 ? '99+' : '$count';
+      return Badge(label: Text(label), child: icon);
+    });
   }
 }
 
@@ -82,14 +110,16 @@ class _CartNavIcon extends StatelessWidget {
       showSelectedIcon ? Icons.shopping_bag : Icons.shopping_bag_outlined,
     );
 
-    return Obx(() {
-      final count = Get.find<CartSessionController>().totalItems;
-      if (count <= 0) return icon;
-      return Badge(
-        isLabelVisible: count > 0,
-        label: Text('$count'),
-        child: icon,
-      );
-    });
+    return GetBuilder<CartSessionController>(
+      builder: (cart) {
+        final count = cart.totalItems;
+        if (count <= 0) return icon;
+        return Badge(
+          isLabelVisible: count > 0,
+          label: Text('$count'),
+          child: icon,
+        );
+      },
+    );
   }
 }

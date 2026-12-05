@@ -31,4 +31,12 @@ class NotificationRepository {
   Future<void> markAllRead() {
     return _api.post(ApiConstants.notificationsReadAllPath);
   }
+
+  /// لا يعيد الخادم `count` على قوائم المؤشر؛ نعدّ ما حمّلنا ونحدّ العرض عند 99+.
+  Future<int> unreadBadgeCount({int pageSize = 50}) async {
+    final page = await list(unreadOnly: true, pageSize: pageSize);
+    var count = page.results.length;
+    if (page.hasMore && count >= pageSize) return 99;
+    return count;
+  }
 }

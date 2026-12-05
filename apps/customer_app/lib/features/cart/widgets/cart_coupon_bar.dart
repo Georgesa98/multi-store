@@ -88,6 +88,10 @@ class _CartCouponBarState extends State<CartCouponBar> {
                 const SizedBox(width: 8),
                 FilledButton.tonal(
                   onPressed: busy ? null : _apply,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(72, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
                   child: busy
                       ? const SizedBox(
                           width: 18,

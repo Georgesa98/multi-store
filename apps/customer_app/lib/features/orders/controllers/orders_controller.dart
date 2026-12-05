@@ -17,6 +17,7 @@ class OrdersController extends GetxController {
   final isLoadingMore = false.obs;
   final hasMore = false.obs;
   final error = RxnString();
+  final statusFilter = ''.obs;
 
   final scrollController = ScrollController();
   String? _cursor;
@@ -41,7 +42,10 @@ class OrdersController extends GetxController {
     _cursor = null;
 
     try {
-      final page = await _repository.list(pageSize: pageSize);
+      final page = await _repository.list(
+        pageSize: pageSize,
+        status: statusFilter.value,
+      );
       orders.assignAll(page.results);
       _cursor = page.nextCursor;
       hasMore.value = page.hasMore;
@@ -60,7 +64,11 @@ class OrdersController extends GetxController {
 
     isLoadingMore.value = true;
     try {
-      final page = await _repository.list(cursor: cursor, pageSize: pageSize);
+      final page = await _repository.list(
+        cursor: cursor,
+        pageSize: pageSize,
+        status: statusFilter.value,
+      );
       orders.addAll(page.results);
       _cursor = page.nextCursor;
       hasMore.value = page.hasMore;
@@ -69,6 +77,12 @@ class OrdersController extends GetxController {
     } finally {
       isLoadingMore.value = false;
     }
+  }
+
+  void selectStatus(String status) {
+    if (statusFilter.value == status) return;
+    statusFilter.value = status;
+    load(refresh: true);
   }
 
   void _onScroll() {

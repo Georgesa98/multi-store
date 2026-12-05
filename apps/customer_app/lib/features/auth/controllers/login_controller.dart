@@ -38,6 +38,8 @@ class LoginController extends GetxController {
 
   void goToRegister() => Get.toNamed(AppRoutes.register);
 
+  void goToPasswordReset() => Get.toNamed(AppRoutes.passwordReset);
+
   @override
   void onClose() {
     emailController.dispose();

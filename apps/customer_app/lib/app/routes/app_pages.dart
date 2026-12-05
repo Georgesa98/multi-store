@@ -7,7 +7,10 @@ import '../../features/addresses/views/address_form_view.dart';
 import '../../features/addresses/views/addresses_view.dart';
 import '../../features/auth/bindings/auth_bindings.dart';
 import '../../features/auth/views/login_view.dart';
+import '../../features/auth/views/password_reset_confirm_view.dart';
+import '../../features/auth/views/password_reset_request_view.dart';
 import '../../features/auth/views/register_view.dart';
+import '../../features/account/views/password_change_view.dart';
 import '../../features/catalog/bindings/catalog_bindings.dart';
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
@@ -24,6 +27,7 @@ import '../../features/splash/bindings/splash_binding.dart';
 import '../../features/splash/views/splash_view.dart';
 import '../../features/stores/bindings/stores_bindings.dart';
 import '../../features/stores/views/store_detail_view.dart';
+import '../../features/stores/views/store_reviews_view.dart';
 import 'app_routes.dart';
 
 /// جدول المسارات. كل صفحة تُعرَّف مرة واحدة مع binding خاص بها.
@@ -48,6 +52,18 @@ class AppPages {
       transition: Transition.rightToLeft,
     ),
     GetPage(
+      name: AppRoutes.passwordReset,
+      page: () => const PasswordResetRequestView(),
+      binding: PasswordResetRequestBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppRoutes.passwordResetConfirm,
+      page: () => const PasswordResetConfirmView(),
+      binding: PasswordResetConfirmBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
       name: AppRoutes.shell,
       page: () => const MainShellView(),
       binding: ShellBinding(),
@@ -69,6 +85,12 @@ class AppPages {
       name: AppRoutes.storeDetail,
       page: () => const StoreDetailView(),
       binding: StoreDetailBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppRoutes.storeReviews,
+      page: () => const StoreReviewsView(),
+      binding: StoreReviewsBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
@@ -104,6 +126,12 @@ class AppPages {
       name: AppRoutes.profileEdit,
       page: () => const ProfileEditView(),
       binding: ProfileEditBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppRoutes.passwordChange,
+      page: () => const PasswordChangeView(),
+      binding: PasswordChangeBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(

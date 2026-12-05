@@ -13,9 +13,11 @@ import '../../features/cart/controllers/cart_session_controller.dart';
 import '../../features/cart/repositories/cart_repository.dart';
 import '../../features/catalog/repositories/catalog_repository.dart';
 import '../../features/checkout/repositories/checkout_repository.dart';
+import '../../features/notifications/controllers/notification_badge_controller.dart';
 import '../../features/notifications/repositories/notification_repository.dart';
 import '../../features/orders/repositories/order_repository.dart';
 import '../../features/reviews/repositories/review_repository.dart';
+import '../../features/marketplace/repositories/marketplace_repository.dart';
 import '../../features/stores/repositories/store_repository.dart';
 
 /// تُنفَّذ مرة واحدة قبل أول شاشة: التخزين، عميل HTTP، المستودعات، والجلسة.
@@ -57,6 +59,7 @@ class InitialBinding extends Bindings {
     final apiClient = ApiClient(dio);
     final authRepository = AuthRepository(apiClient, storage);
     final storeRepository = StoreRepository(apiClient);
+    final marketplaceRepository = MarketplaceRepository(apiClient);
     final catalogRepository = CatalogRepository(apiClient);
     final cartRepository = CartRepository(apiClient);
     final addressRepository = AddressRepository(apiClient);
@@ -70,6 +73,7 @@ class InitialBinding extends Bindings {
     Get.put<ApiClient>(apiClient, permanent: true);
     Get.put<AuthRepository>(authRepository, permanent: true);
     Get.put<StoreRepository>(storeRepository, permanent: true);
+    Get.put<MarketplaceRepository>(marketplaceRepository, permanent: true);
     Get.put<CatalogRepository>(catalogRepository, permanent: true);
     Get.put<CartRepository>(cartRepository, permanent: true);
     Get.put<AddressRepository>(addressRepository, permanent: true);
@@ -81,6 +85,10 @@ class InitialBinding extends Bindings {
     Get.put<SessionController>(session, permanent: true);
     Get.put<CartSessionController>(
       CartSessionController(cartRepository, session),
+      permanent: true,
+    );
+    Get.put<NotificationBadgeController>(
+      NotificationBadgeController(notificationRepository, session),
       permanent: true,
     );
   }

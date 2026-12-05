@@ -9,24 +9,26 @@ import '../controllers/shell_controller.dart';
 import '../widgets/shell_bottom_nav.dart';
 import '../widgets/shell_tab_page.dart';
 
-/// الهيكل الرئيسي: أربعة تبويبات تبقى حيّة في [IndexedStack].
+/// الهيكل الرئيسي: تبويب واحد ظاهر في كل مرة (قيود كاملة — لا شاشة بيضاء).
 class MainShellView extends GetView<ShellController> {
   const MainShellView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: PageView(
-        controller: controller.pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          ShellTabPage(child: StoresView()),
-          ShellTabPage(child: CartView()),
-          ShellTabPage(child: OrdersView()),
-          ShellTabPage(child: AccountView()),
-        ],
-      ),
-      bottomNavigationBar: const ShellBottomNav(),
-    );
+    return Obx(() {
+      final tab = controller.index.value;
+      final body = switch (tab) {
+        0 => const ShellTabPage(child: StoresView()),
+        1 => const ShellTabPage(child: CartView()),
+        2 => const ShellTabPage(child: OrdersView()),
+        3 => const ShellTabPage(child: AccountView()),
+        _ => const ShellTabPage(child: StoresView()),
+      };
+
+      return Scaffold(
+        body: body,
+        bottomNavigationBar: const ShellBottomNav(),
+      );
+    });
   }
 }

@@ -7,6 +7,7 @@ import '../../../core/widgets/app_error_view.dart';
 import '../../shell/widgets/shell_scaffold.dart';
 import '../controllers/store_detail_controller.dart';
 import '../models/store_public.dart';
+import '../widgets/delivery_quote_panel.dart';
 import '../widgets/store_avatar.dart';
 
 class StoreDetailView extends GetView<StoreDetailController> {
@@ -111,6 +112,23 @@ class _DetailBody extends StatelessWidget {
           const SizedBox(height: 18),
           Text(store.description),
         ],
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () => Get.toNamed(
+            AppRoutes.storeReviewsOf(store.slug),
+            parameters: {
+              'slug': store.slug,
+              'name': store.name,
+            },
+          ),
+          icon: const Icon(Icons.rate_review_outlined),
+          label: const Text('تقييمات العملاء'),
+        ),
+        const SizedBox(height: 14),
+        DeliveryQuotePanel(
+          storeSlug: store.slug,
+          currencyCode: store.currency,
+        ),
         const SizedBox(height: 18),
         SizedBox(
           height: 52,

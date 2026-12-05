@@ -52,6 +52,43 @@ class AuthRepository {
     return AppUser.fromJson(readMap(data));
   }
 
+  Future<void> requestPasswordReset(String email) async {
+    await _api.post(
+      ApiConstants.passwordResetPath,
+      data: {'email': email.trim()},
+      authenticated: false,
+    );
+  }
+
+  Future<void> confirmPasswordReset({
+    required String uid,
+    required String token,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      ApiConstants.passwordResetConfirmPath,
+      data: {
+        'uid': uid.trim(),
+        'token': token.trim(),
+        'new_password': newPassword,
+      },
+      authenticated: false,
+    );
+  }
+
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      ApiConstants.passwordChangePath,
+      data: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
+
   Future<AppUser> updateProfile({
     required String fullName,
     String phone = '',

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../auth/controllers/session_controller.dart';
+import '../../notifications/controllers/notification_badge_controller.dart';
 
 class AccountView extends GetView<SessionController> {
   const AccountView({super.key});
@@ -107,8 +108,20 @@ class AccountView extends GetView<SessionController> {
                   ListTile(
                     leading: const Icon(Icons.notifications_outlined),
                     title: const Text('الإشعارات'),
+                    trailing: _NotificationTrailing(),
+                    onTap: () async {
+                      await Get.toNamed(AppRoutes.notifications);
+                      if (Get.isRegistered<NotificationBadgeController>()) {
+                        await Get.find<NotificationBadgeController>().refresh();
+                      }
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.lock_outline),
+                    title: const Text('تغيير كلمة المرور'),
                     trailing: const Icon(Icons.chevron_left),
-                    onTap: () => Get.toNamed(AppRoutes.notifications),
+                    onTap: () => Get.toNamed(AppRoutes.passwordChange),
                   ),
                 ],
               ),
@@ -161,5 +174,28 @@ class AccountView extends GetView<SessionController> {
     );
 
     if (confirmed == true) await controller.signOut();
+  }
+}
+
+class _NotificationTrailing extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<NotificationBadgeController>()) {
+      return const Icon(Icons.chevron_left);
+    }
+    final badge = Get.find<NotificationBadgeController>();
+    return Obx(() {
+      final count = badge.count.value;
+      if (count <= 0) return const Icon(Icons.chevron_left);
+      final label = count >= 99 ? '99+' : '$count';
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Badge(label: Text(label)),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_left),
+        ],
+      );
+    });
   }
 }

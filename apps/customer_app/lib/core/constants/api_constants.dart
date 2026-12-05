@@ -27,6 +27,9 @@ class ApiConstants {
   static const refreshPath = 'auth/refresh/';
   static const logoutPath = 'auth/logout/';
   static const mePath = 'auth/me/';
+  static const passwordChangePath = 'auth/password/change/';
+  static const passwordResetPath = 'auth/password/reset/';
+  static const passwordResetConfirmPath = 'auth/password/reset/confirm/';
 
   // ---------------------------------------------------------------------------
   // Public catalog
@@ -45,6 +48,15 @@ class ApiConstants {
 
   static String storeProductPath(String storeSlug, String productSlug) =>
       'stores/$storeSlug/products/$productSlug/';
+
+  static String storeDeliveryQuotePath(String slug) =>
+      'stores/$slug/delivery-quote/';
+
+  static String storeReviewsPath(String slug) => 'stores/$slug/reviews/';
+
+  /// بحث منتجات عبر كل المتاجر (`GET products/`) وفهرس الأقسام (`GET categories/`).
+  static const marketplaceProductsPath = 'products/';
+  static const marketplaceCategoriesPath = 'categories/';
 
   // ---------------------------------------------------------------------------
   // Cart (جلسة مسجّل)

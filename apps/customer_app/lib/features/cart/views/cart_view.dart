@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -13,14 +15,33 @@ import '../models/cart.dart';
 import '../widgets/cart_store_card.dart';
 
 /// تبويب السلة: سلّة لكل متجر قبل الدفع الموحّد.
-class CartView extends GetView<CartSessionController> {
+class CartView extends StatefulWidget {
   const CartView({super.key});
 
   @override
+  State<CartView> createState() => _CartViewState();
+}
+
+class _CartViewState extends State<CartView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+  }
+
+  void _reload() {
+    final session = Get.find<SessionController>();
+    if (session.currentUser.value != null) {
+      unawaited(Get.find<CartSessionController>().load());
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final session = Get.find<SessionController>();
+
     return Obx(() {
-      final session = Get.find<SessionController>();
-      if (!session.isSignedIn) {
+      if (session.currentUser.value == null) {
         return Scaffold(
           appBar: AppBar(title: const Text('السلة')),
           body: EmptyState(
@@ -35,139 +56,168 @@ class CartView extends GetView<CartSessionController> {
         );
       }
 
-      final _ = controller.carts.length;
-      final active = controller.activeCarts;
-      final error = controller.error.value;
-      final isLoading = controller.isLoading.value;
-      final firstLoad = controller.isFirstLoad.value && active.isEmpty;
-
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('السلة'),
-          actions: [
-            if (isLoading)
-              const Padding(
-                padding: EdgeInsetsDirectional.only(end: 16),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              IconButton(
-                tooltip: 'تحديث',
-                onPressed: controller.load,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-          ],
-        ),
-        body: SizedBox.expand(child: _buildContent(context, active, error, firstLoad)),
-      );
+      return const _SignedInCartScaffold();
     });
   }
+}
 
-  Widget _buildContent(
-    BuildContext context,
-    List<CustomerCart> active,
-    String? error,
-    bool firstLoad,
-  ) {
-    if (error != null && active.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: controller.load,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: AppErrorView(message: error, onRetry: controller.load),
-            ),
-          ],
-        ),
-      );
-    }
+/// نفس نمط [StoresView]: Scaffold ثابت و [GetBuilder] على الجسم.
+class _SignedInCartScaffold extends StatelessWidget {
+  const _SignedInCartScaffold();
 
-    if (firstLoad) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (active.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: controller.load,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                icon: Icons.shopping_bag_outlined,
-                title: 'سلتك فارغة',
-                message: 'تصفّح المتاجر وأضف منتجاتك المفضّلة.',
-                action: FilledButton.icon(
-                  onPressed: () => Get.find<ShellController>().select(0),
-                  icon: const Icon(Icons.storefront_outlined),
-                  label: const Text('تصفّح المتاجر'),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final theme = Theme.of(context);
-
-    return RefreshIndicator(
-      onRefresh: controller.load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
-        children: [
-          _SummaryHeader(
-            storeCount: active.length,
-            itemCount: controller.totalItems,
-            grandTotal: controller.grandTotal,
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('السلة'),
+        actions: [
+          GetBuilder<CartSessionController>(
+            builder: (cart) {
+              if (cart.isLoading.value) {
+                return const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 16),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              }
+              return IconButton(
+                tooltip: 'تحديث',
+                onPressed: cart.load,
+                icon: const Icon(Icons.refresh_rounded),
+              );
+            },
           ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: MaterialBanner(
-                content: Text(error),
-                leading: const Icon(Icons.info_outline, color: AppColors.cyanInk),
-                actions: [
-                  TextButton(
-                    onPressed: controller.load,
-                    child: const Text('أعد المحاولة'),
+        ],
+      ),
+      body: GetBuilder<CartSessionController>(
+        builder: (cart) {
+          final snapshot = List<CustomerCart>.from(cart.carts);
+          final active = snapshot
+              .where((c) => c.itemCount > 0)
+              .toList(growable: false);
+          final error = cart.error.value;
+          final loading = cart.isLoading.value;
+          final waitingFirst =
+              cart.isFirstLoad.value && active.isEmpty && loading;
+
+          if (error != null && active.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: cart.load,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: AppErrorView(message: error, onRetry: cart.load),
                   ),
                 ],
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Text(
-              'سلال المتاجر',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurfaceVariant,
+            );
+          }
+
+          if (waitingFirst) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (active.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: cart.load,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: Icons.shopping_bag_outlined,
+                      title: 'سلتك فارغة',
+                      message: 'تصفّح المتاجر وأضف منتجاتك المفضّلة.',
+                      action: FilledButton.icon(
+                        onPressed: () => Get.find<ShellController>().select(0),
+                        icon: const Icon(Icons.storefront_outlined),
+                        label: const Text('تصفّح المتاجر'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            );
+          }
+
+          final theme = Theme.of(context);
+          final itemCount =
+              active.fold<int>(0, (sum, c) => sum + c.itemCount);
+          var grand = 0.0;
+          for (final row in active) {
+            grand += double.tryParse(row.total.trim()) ?? 0;
+          }
+          final grandTotal = grand.toStringAsFixed(2);
+
+          return RefreshIndicator(
+            onRefresh: cart.load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+              children: [
+                _SummaryHeader(
+                  storeCount: active.length,
+                  itemCount: itemCount,
+                  grandTotal: grandTotal,
+                ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Card(
+                      color: theme.colorScheme.surfaceContainerLow,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              color: AppColors.cyanInk,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(error)),
+                            TextButton(
+                              onPressed: cart.load,
+                              child: const Text('أعد المحاولة'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    'سلال المتاجر',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                for (final row in active)
+                  CartStoreCard(cart: row, currency: 'ل.س'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: FilledButton.icon(
+                    onPressed: () => Get.toNamed(AppRoutes.checkout),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      backgroundColor: AppColors.midnight,
+                    ),
+                    icon: const Icon(Icons.shopping_cart_checkout_outlined),
+                    label: const Text('إتمام الطلب والدفع عند الاستلام'),
+                  ),
+                ),
+              ],
             ),
-          ),
-          for (final cart in active)
-            CartStoreCard(cart: cart, currency: 'ل.س'),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: FilledButton.icon(
-              onPressed: () => Get.toNamed(AppRoutes.checkout),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: AppColors.midnight,
-              ),
-              icon: const Icon(Icons.shopping_cart_checkout_outlined),
-              label: const Text('إتمام الطلب والدفع عند الاستلام'),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

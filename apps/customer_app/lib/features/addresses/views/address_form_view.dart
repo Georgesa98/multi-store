@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../controllers/address_form_controller.dart';
+import '../widgets/address_location_picker.dart';
 
 class AddressFormView extends GetView<AddressFormController> {
   const AddressFormView({super.key});
@@ -85,6 +87,27 @@ class AddressFormView extends GetView<AddressFormController> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final lat = double.tryParse(controller.latController.text);
+                    final lng = double.tryParse(controller.lngController.text);
+                    final initial = (lat != null && lng != null)
+                        ? LatLng(lat, lng)
+                        : null;
+                    final picked = await AddressLocationPicker.show(
+                      context,
+                      initial: initial,
+                    );
+                    if (picked == null) return;
+                    controller.latController.text =
+                        picked.latitude.toStringAsFixed(6);
+                    controller.lngController.text =
+                        picked.longitude.toStringAsFixed(6);
+                  },
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('اختر من الخريطة'),
                 ),
                 const SizedBox(height: 8),
                 Text(

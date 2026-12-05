@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/api/error_messages.dart';
 import '../models/notification.dart';
+import '../controllers/notification_badge_controller.dart';
 import '../repositories/notification_repository.dart';
 
 class NotificationsController extends GetxController {
@@ -51,6 +52,7 @@ class NotificationsController extends GetxController {
       error.value = describeApiError(exception);
     } finally {
       isFirstLoad.value = false;
+      _syncBadge();
     }
   }
 
@@ -104,6 +106,7 @@ class NotificationsController extends GetxController {
       error.value = describeApiError(exception);
     } finally {
       busy.value = false;
+      _syncBadge();
     }
   }
 
@@ -116,6 +119,13 @@ class NotificationsController extends GetxController {
       error.value = describeApiError(exception);
     } finally {
       busy.value = false;
+      _syncBadge();
+    }
+  }
+
+  void _syncBadge() {
+    if (Get.isRegistered<NotificationBadgeController>()) {
+      Get.find<NotificationBadgeController>().refresh();
     }
   }
 

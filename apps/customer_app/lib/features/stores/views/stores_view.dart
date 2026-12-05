@@ -1,25 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../core/widgets/app_error_view.dart';
-import '../../../core/widgets/empty_state.dart';
+import '../../marketplace/controllers/marketplace_controller.dart';
+import '../../marketplace/views/marketplace_panel.dart';
 import '../controllers/stores_controller.dart';
-import '../widgets/store_card.dart';
+import 'stores_list_panel.dart';
 
-class StoresView extends GetView<StoresController> {
+/// تبويب الاكتشاف: متاجر أو منتجات عبر السوق كاملاً.
+class StoresView extends StatefulWidget {
   const StoresView({super.key});
 
   @override
+  State<StoresView> createState() => _StoresViewState();
+}
+
+class _StoresViewState extends State<StoresView>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  StoresController get _stores => Get.find<StoresController>();
+  MarketplaceController get _marketplace => Get.find<MarketplaceController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 2, vsync: this);
+    _tabs.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabs.indexIsChanging) return;
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_onTabChanged);
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isStoresTab = _tabs.index == 1;
+    final searchController =
+        isStoresTab ? _stores.searchController : _marketplace.searchController;
+    final onChanged =
+        isStoresTab ? _stores.onQueryChanged : _marketplace.onQueryChanged;
     return Scaffold(
       appBar: AppBar(
         title: Column(
           children: [
-            const Text('المتاجر'),
+            const Text('اكتشف'),
             Text(
-              'اكتشف متاجرك المفضّلة',
+              isStoresTab ? 'متاجر قريبة منك' : 'منتجات من كل المتاجر',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppColors.cyanInk,
                     fontWeight: FontWeight.w500,
@@ -28,102 +63,84 @@ class StoresView extends GetView<StoresController> {
           ],
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(64),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: TextField(
-              controller: controller.searchController,
-              onChanged: controller.onQueryChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'ابحث عن متجر أو صنف',
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                filled: true,
-                suffixIcon: Obx(
-                  () => controller.query.value.isEmpty
-                      ? const SizedBox.shrink()
-                      : IconButton(
-                          tooltip: 'مسح البحث',
-                          icon: const Icon(Icons.close),
-                          onPressed: controller.clearQuery,
-                        ),
+          preferredSize: const Size.fromHeight(120),
+          child: Column(
+            children: [
+              TabBar(
+                controller: _tabs,
+                tabs: const [
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.shopping_bag_outlined, size: 20),
+                    text: 'منتجات',
+                  ),
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.storefront_outlined, size: 20),
+                    text: 'متاجر',
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: TextField(
+                  key: ValueKey(isStoresTab ? 'store-search' : 'product-search'),
+                  controller: searchController,
+                  onChanged: onChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: isStoresTab
+                        ? 'ابحث عن متجر'
+                        : 'ابحث عن منتج (مثلاً: بيتزا، كولا)',
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    filled: true,
+                    suffixIcon: isStoresTab
+                        ? _SearchClearButton(
+                            query: _stores.query,
+                            onClear: _stores.clearQuery,
+                          )
+                        : _SearchClearButton(
+                            query: _marketplace.query,
+                            onClear: _marketplace.clearQuery,
+                          ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
-      body: Obx(() {
-        final error = controller.error.value;
+      body: TabBarView(
+        controller: _tabs,
+        children: const [
+          MarketplacePanel(),
+          StoresListPanel(),
+        ],
+      ),
+    );
+  }
+}
 
-        if (error != null && controller.stores.isEmpty) {
-          return AppErrorView(
-            message: error,
-            onRetry: () => controller.load(refresh: true),
-          );
-        }
+class _SearchClearButton extends StatelessWidget {
+  const _SearchClearButton({
+    required this.query,
+    required this.onClear,
+  });
 
-        if (controller.isFirstLoad.value && controller.stores.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  final RxString query;
+  final VoidCallback onClear;
 
-        if (controller.stores.isEmpty) {
-          return RefreshIndicator(
-            onRefresh: () => controller.load(refresh: true),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 80),
-                EmptyState(
-                  icon: Icons.storefront_outlined,
-                  title: 'لا توجد متاجر',
-                  message: 'جرّب كلمة بحث أخرى، أو اسحب للأسفل للتحديث.',
-                ),
-              ],
+  @override
+  Widget build(BuildContext context) {
+    return Obx(
+      () => query.value.isEmpty
+          ? const SizedBox.shrink()
+          : IconButton(
+              tooltip: 'مسح البحث',
+              icon: const Icon(Icons.close),
+              onPressed: onClear,
             ),
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () => controller.load(refresh: true),
-          child: ListView.separated(
-            controller: controller.scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: controller.stores.length + (controller.hasMore.value ? 1 : 0),
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              if (index >= controller.stores.length) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                );
-              }
-
-              final store = controller.stores[index];
-              return StoreCard(
-                store: store,
-                onTap: () => Get.toNamed(
-                  AppRoutes.storeDetailOf(store.slug),
-                  parameters: {
-                    'slug': store.slug,
-                    'store': store.id,
-                    'name': store.name,
-                    'currency': store.currency,
-                  },
-                ),
-              );
-            },
-          ),
-        );
-      }),
     );
   }
 }

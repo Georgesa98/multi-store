@@ -60,18 +60,20 @@ class CartSessionController extends GetxController {
 
     isLoading.value = true;
     error.value = null;
+    update();
     try {
       final page = await _repository.list();
       final populated = page.results.where((c) => c.itemCount > 0).toList();
-      carts
-        ..assignAll(populated)
-        ..refresh();
+      carts.assignAll(populated);
+      carts.refresh();
+      update();
       error.value = null;
     } catch (exception) {
       error.value = describeApiError(exception);
     } finally {
       isLoading.value = false;
       isFirstLoad.value = false;
+      update();
     }
   }
 
@@ -117,6 +119,7 @@ class CartSessionController extends GetxController {
     }
     carts.removeWhere((c) => c.itemCount == 0);
     carts.refresh();
+    update();
   }
 
   Future<void> incrementLine(CustomerCart cart, CartLine line) async {
