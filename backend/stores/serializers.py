@@ -179,6 +179,12 @@ class StorePublicSerializer(serializers.ModelSerializer):
         )
 
 
+class PublicStoreBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Store
+        fields = ("id", "slug", "name", "logo")
+
+
 class PublicCompanySerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     slug = serializers.SlugField(read_only=True)

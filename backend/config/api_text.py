@@ -653,6 +653,18 @@ OPERATIONS: dict[tuple[str, str], Text] = {
     # ------------------------------------------------------------------
     # public
     # ------------------------------------------------------------------
+    ("GET", "/api/v1/products/"): Text(
+        "Search products across stores",
+        "Every active product in an active store. Search with `q`, filter by `store`, "
+        "`category` name, price or stock, and order by `price`, `sold_count`, "
+        "`avg_rating`, `created_at`, or `sold_7d` for this week's trending.",
+    ),
+    ("GET", "/api/v1/categories/"): Text(
+        "List marketplace categories",
+        "Active categories that have products, grouped by name across stores, with the "
+        "number of products and stores in each. Pass the name as `category` when "
+        "searching products.",
+    ),
     ("GET", "/api/v1/stores/"): Text(
         "Browse stores",
         "Active stores only. Search with `q`, or pass `lat` and `lng`, plus "

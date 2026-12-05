@@ -25,7 +25,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN useradd --create-home --uid 10001 app \
+# `/app/media` must exist in the image, owned by `app`, before the named volume
+# is mounted over it: Docker seeds an empty volume with this directory's
+# contents *and ownership*, so without it the volume comes up root-owned and
+# the app user cannot write uploads (or seed the demo images).
+RUN mkdir -p /app/media \
+    && useradd --create-home --uid 10001 app \
     && chmod +x docker-entrypoint.sh \
     && chown -R app:app /app
 USER app

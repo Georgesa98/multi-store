@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from catalog.models import Category, InventoryMovement, Product, ProductImage, ProductVariant
 from core.enums import InventoryReason, ProductStatus
+from stores.serializers import PublicStoreBriefSerializer
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -17,6 +18,12 @@ class CategorySerializer(serializers.ModelSerializer):
         if parent is not None and store is not None and parent.store_id != store.id:
             raise serializers.ValidationError("Parent category belongs to another store.")
         return parent
+
+
+class MarketplaceCategorySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    product_count = serializers.IntegerField()
+    store_count = serializers.IntegerField()
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
@@ -195,6 +202,13 @@ class ProductPublicSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField)
     def get_in_stock(self, obj):
         return any(v.stock_qty > 0 for v in self._variants(obj))
+
+
+class MarketplaceProductSerializer(ProductPublicSerializer):
+    store = PublicStoreBriefSerializer(read_only=True)
+
+    class Meta(ProductPublicSerializer.Meta):
+        fields = ProductPublicSerializer.Meta.fields + ("store",)
 
 
 class ProductPublicDetailSerializer(ProductPublicSerializer):
