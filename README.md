@@ -145,6 +145,41 @@ One image, three commands (`backend/docker-entrypoint.sh`):
 Static files are served by WhiteNoise from the same container, so the docs page
 needs no Nginx and no second deploy.
 
+### Seeding the demo data
+
+`seed_demo` is idempotent, so the same command works on a laptop and on the
+hosted demo:
+
+```bash
+# local
+python manage.py seed_demo
+
+# Coolify: either the terminal of the `api` container in the UI, or on the host
+docker compose exec api python manage.py seed_demo
+```
+
+It builds four stores, three delivery companies, riders, customers and sixty
+days of orders by walking the real services, so stock, ledger rows and rollups
+are consistent. Re-running it adds nothing twice — it is a merge, not a reset.
+
+To start over, `--reset` truncates the database (Django's own `flush`, which
+keeps the migration table) and empties the media folders the seed writes, then
+seeds from scratch:
+
+```bash
+docker compose exec api python manage.py seed_demo --reset
+```
+
+That is the one command that destroys data, so it belongs to the demo host, not
+to a database with anything real in it. The image ships `factory-boy` and
+`faker` for exactly this reason: the same command has to run inside the
+container.
+
+Seeded pictures are placeholders written to the `media` volume, and
+`config/urls.py` serves `/media/` only under `DEBUG`; on the https host the
+generated images answer `404` until media serving is wired up. Seed with
+`--no-images` there if broken tiles are worse than missing ones.
+
 ### Changing the database password
 
 Postgres reads `POSTGRES_PASSWORD` **once**, when it initialises an empty data
