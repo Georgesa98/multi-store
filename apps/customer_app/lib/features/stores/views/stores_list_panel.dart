@@ -13,32 +13,6 @@ class StoresListPanel extends GetView<StoresController> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Obx(
-            () => FilterChip(
-              label: const Text('بالقرب مني (15 كم)'),
-              selected: controller.nearbyOnly.value,
-              onSelected: (enabled) async {
-                final message = await controller.toggleNearby(enabled);
-                if (message != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(message)),
-                  );
-                }
-              },
-            ),
-          ),
-        ),
-        Expanded(child: _buildBody(context)),
-      ],
-    );
-  }
-
-  Widget _buildBody(BuildContext context) {
     return Obx(() {
       final error = controller.error.value;
 

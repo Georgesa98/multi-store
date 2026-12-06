@@ -26,6 +26,7 @@ class MainShellView extends GetView<ShellController> {
       };
 
       return Scaffold(
+        resizeToAvoidBottomInset: true,
         body: body,
         bottomNavigationBar: const ShellBottomNav(),
       );

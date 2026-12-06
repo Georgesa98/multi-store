@@ -2,8 +2,6 @@
     <!-- Needed by every build type, not only debug/profile: without it a
          release APK cannot reach the API at all. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="متعدد المتاجر"
         android:name="${applicationName}"

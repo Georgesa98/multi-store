@@ -184,90 +184,128 @@ class _Toolbar extends GetView<MarketplaceController> {
   }
 
   Future<void> _openPriceFilter(BuildContext context) async {
-    final minController = TextEditingController(text: controller.minPrice.value);
-    final maxController = TextEditingController(text: controller.maxPrice.value);
-
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            16 + MediaQuery.paddingOf(sheetContext).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'نطاق السعر',
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: minController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'من',
-                        hintText: '5000',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: maxController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'إلى',
-                        hintText: '50000',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        controller.clearPriceFilter();
-                        Navigator.pop(sheetContext);
-                      },
-                      child: const Text('مسح'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () {
-                        controller.applyPriceFilter(
-                          min: minController.text,
-                          max: maxController.text,
-                        );
-                        Navigator.pop(sheetContext);
-                      },
-                      child: const Text('تطبيق'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        return _PriceRangeSheet(
+          initialMin: controller.minPrice.value,
+          initialMax: controller.maxPrice.value,
+          onClear: controller.clearPriceFilter,
+          onApply: controller.applyPriceFilter,
         );
       },
     );
+  }
+}
 
-    minController.dispose();
-    maxController.dispose();
+class _PriceRangeSheet extends StatefulWidget {
+  const _PriceRangeSheet({
+    required this.initialMin,
+    required this.initialMax,
+    required this.onClear,
+    required this.onApply,
+  });
+
+  final String initialMin;
+  final String initialMax;
+  final VoidCallback onClear;
+  final void Function({required String min, required String max}) onApply;
+
+  @override
+  State<_PriceRangeSheet> createState() => _PriceRangeSheetState();
+}
+
+class _PriceRangeSheetState extends State<_PriceRangeSheet> {
+  late final TextEditingController _minController;
+  late final TextEditingController _maxController;
+
+  @override
+  void initState() {
+    super.initState();
+    _minController = TextEditingController(text: widget.initialMin);
+    _maxController = TextEditingController(text: widget.initialMax);
+  }
+
+  @override
+  void dispose() {
+    _minController.dispose();
+    _maxController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'نطاق السعر',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _minController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'من',
+                    hintText: '5000',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _maxController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'إلى',
+                    hintText: '50000',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    widget.onClear();
+                    Navigator.pop(context);
+                  },
+                  child: const Text('مسح'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () {
+                    widget.onApply(
+                      min: _minController.text,
+                      max: _maxController.text,
+                    );
+                    Navigator.pop(context);
+                  },
+                  child: const Text('تطبيق'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

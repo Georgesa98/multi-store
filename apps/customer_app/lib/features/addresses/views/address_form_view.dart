@@ -12,12 +12,16 @@ class AddressFormView extends GetView<AddressFormController> {
   Widget build(BuildContext context) {
     final formKey = GlobalKey<FormState>();
 
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: Text(controller.isEditing ? 'تعديل العنوان' : 'عنوان جديد'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + bottomInset),
         children: [
           Form(
             key: formKey,

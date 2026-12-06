@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/error_messages.dart';
-import '../../../core/utils/device_location.dart';
 import '../models/store_public.dart';
 import '../repositories/store_repository.dart';
 
@@ -22,11 +21,8 @@ class StoresController extends GetxController {
   final hasMore = false.obs;
   final error = RxnString();
   final query = ''.obs;
-  final nearbyOnly = false.obs;
 
   final scrollController = ScrollController();
-  double? _geoLat;
-  double? _geoLng;
   final searchController = TextEditingController();
 
   int _page = 1;
@@ -52,9 +48,6 @@ class StoresController extends GetxController {
         page: 1,
         pageSize: pageSize,
         query: query.value,
-        lat: nearbyOnly.value ? _geoLat : null,
-        lng: nearbyOnly.value ? _geoLng : null,
-        radiusKm: nearbyOnly.value ? 15 : null,
       );
       if (requestId != _requestId) return;
       stores.assignAll(page.results);
@@ -80,9 +73,6 @@ class StoresController extends GetxController {
         page: nextPage,
         pageSize: pageSize,
         query: query.value,
-        lat: nearbyOnly.value ? _geoLat : null,
-        lng: nearbyOnly.value ? _geoLng : null,
-        radiusKm: nearbyOnly.value ? 15 : null,
       );
       if (requestId != _requestId) return;
       stores.addAll(page.results);
@@ -109,28 +99,6 @@ class StoresController extends GetxController {
     searchController.clear();
     _debounce?.cancel();
     load(refresh: true);
-  }
-
-  /// يفعّل ترشيح المتاجر القريبة؛ يرجع رسالة خطأ عربية عند فشل الموقع.
-  Future<String?> toggleNearby(bool enabled) async {
-    if (!enabled) {
-      nearbyOnly.value = false;
-      _geoLat = null;
-      _geoLng = null;
-      await load(refresh: true);
-      return null;
-    }
-
-    nearbyOnly.value = true;
-    final coords = await DeviceLocation.current();
-    if (coords == null) {
-      nearbyOnly.value = false;
-      return 'تعذّر قراءة الموقع. فعّل GPS والإذن من إعدادات التطبيق.';
-    }
-    _geoLat = coords.lat;
-    _geoLng = coords.lng;
-    await load(refresh: true);
-    return null;
   }
 
   void _onScroll() {
