@@ -53,69 +53,68 @@ class AddressFormView extends GetView<AddressFormController> {
                       (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: controller.latController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'خط العرض *',
-                          hintText: '33.510000',
-                        ),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
+                Obx(() {
+                  final label = controller.locationLabel.value;
+                  return Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'موقع التوصيل على الخريطة *',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            label == null
+                                ? 'لم يُحدَّد موقع بعد. اضغط الزر واختر النقطة على الخريطة.'
+                                : 'الإحداثيات: $label',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: label == null
+                                      ? Theme.of(context).colorScheme.error
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton.icon(
+                            onPressed: () async {
+                              final lat = double.tryParse(
+                                controller.latController.text,
+                              );
+                              final lng = double.tryParse(
+                                controller.lngController.text,
+                              );
+                              final initial = (lat != null && lng != null)
+                                  ? LatLng(lat, lng)
+                                  : null;
+                              final picked = await AddressLocationPicker.show(
+                                context,
+                                initial: initial,
+                              );
+                              if (picked == null) return;
+                              controller.setCoordinates(
+                                lat: picked.latitude,
+                                lng: picked.longitude,
+                              );
+                            },
+                            icon: const Icon(Icons.map_outlined),
+                            label: Text(
+                              label == null
+                                  ? 'اختر من الخريطة'
+                                  : 'تعديل الموقع على الخريطة',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: controller.lngController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'خط الطول *',
-                          hintText: '36.290000',
-                        ),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final lat = double.tryParse(controller.latController.text);
-                    final lng = double.tryParse(controller.lngController.text);
-                    final initial = (lat != null && lng != null)
-                        ? LatLng(lat, lng)
-                        : null;
-                    final picked = await AddressLocationPicker.show(
-                      context,
-                      initial: initial,
-                    );
-                    if (picked == null) return;
-                    controller.latController.text =
-                        picked.latitude.toStringAsFixed(6);
-                    controller.lngController.text =
-                        picked.longitude.toStringAsFixed(6);
-                  },
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text('اختر من الخريطة'),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'الإحداثيات ضرورية لحساب رسوم التوصيل. مثال دمشق: 33.510000 و 36.290000',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
+                  );
+                }),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: controller.notesController,

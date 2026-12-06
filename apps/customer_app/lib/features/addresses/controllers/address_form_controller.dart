@@ -21,7 +21,13 @@ class AddressFormController extends GetxController {
   final isDefault = false.obs;
   final saving = false.obs;
 
+  /// يتحدّث عند اختيار موقع من الخريطة لعرض ملخّص في الواجهة.
+  final locationLabel = RxnString();
+
   bool get isEditing => existing != null;
+
+  bool get hasCoordinates =>
+      latController.text.trim().isNotEmpty && lngController.text.trim().isNotEmpty;
 
   @override
   void onInit() {
@@ -36,9 +42,25 @@ class AddressFormController extends GetxController {
       latController.text = value.lat ?? '';
       lngController.text = value.lng ?? '';
       isDefault.value = value.isDefault;
+      _refreshLocationLabel();
     } else {
       cityController.text = 'دمشق';
     }
+  }
+
+  void setCoordinates({required double lat, required double lng}) {
+    latController.text = lat.toStringAsFixed(6);
+    lngController.text = lng.toStringAsFixed(6);
+    _refreshLocationLabel();
+  }
+
+  void _refreshLocationLabel() {
+    if (!hasCoordinates) {
+      locationLabel.value = null;
+      return;
+    }
+    locationLabel.value =
+        '${latController.text.trim()} ، ${lngController.text.trim()}';
   }
 
   Map<String, dynamic> _body() {
@@ -61,8 +83,8 @@ class AddressFormController extends GetxController {
     if (cityController.text.trim().isEmpty) {
       return 'أدخل المدينة.';
     }
-    if (latController.text.trim().isEmpty || lngController.text.trim().isEmpty) {
-      return 'إحداثيات التوصيل (خط العرض والطول) مطلوبة.';
+    if (!hasCoordinates) {
+      return 'حدّد موقع التوصيل من الخريطة قبل الحفظ.';
     }
 
     saving.value = true;
