@@ -175,10 +175,14 @@ to a database with anything real in it. The image ships `factory-boy` and
 `faker` for exactly this reason: the same command has to run inside the
 container.
 
-Seeded pictures are placeholders written to the `media` volume, and
-`config/urls.py` serves `/media/` only under `DEBUG`; on the https host the
-generated images answer `404` until media serving is wired up. Seed with
-`--no-images` there if broken tiles are worse than missing ones.
+Seeded pictures are placeholders written to the `media` volume. The api
+container serves them itself at `/media/`, in development and production alike,
+and only for the prefixes the contract publishes: `catalog/products/`,
+`stores/logos/`, `stores/covers/`, `companies/logos/` and `companies/covers/`.
+Delivery proof photos live on the same volume but are not in that list, so they
+answer `404`; they need their own authenticated route before they go public.
+Daphne streams each file per request, which is fine at demo size — object
+storage or a CDN is the next step when image traffic matters.
 
 ### Changing the database password
 

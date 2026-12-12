@@ -908,3 +908,20 @@ Recorded so they are not re-litigated by accident.
     deliberately absent: they need a model and a ranking rule, and deriving
     "featured" from sales would just duplicate popular. Both operations are
     tagged `Browse`, so the Storefront group grows without a new tag.
+
+53. **Uploads are served by the API process behind a prefix allowlist, in every
+    environment.** `/media/` is routed to `config.views.public_media`, which
+    normalises the path, checks it against the five prefixes the contract
+    publishes (`catalog/products/`, `stores/logos/`, `stores/covers/`,
+    `companies/logos/`, `companies/covers/`) and delegates to Django's
+    `static.serve` for the traversal guard, `FileResponse` and
+    `If-Modified-Since`. The same `media` volume also holds delivery proof
+    photos, which is why the check exists: a blanket mount of `MEDIA_ROOT`
+    would publish evidence images. Proofs answer `404` until a
+    courier/platform-authenticated route is written. WhiteNoise was not used
+    because it indexes files at startup and would miss every later upload
+    (and it has no per-prefix policy); a Traefik file route would add a second
+    config surface with no path-level control. Serving in development too keeps
+    the two environments from drifting. Daphne streams each file per request —
+    fine at demo size, and the exit is object storage or a CDN, not a wider
+    allowlist.

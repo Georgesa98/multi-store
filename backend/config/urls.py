@@ -8,7 +8,6 @@ The docs surfaces (`/api/schema/`, `/api/docs/`, `/api/redoc/`) are gated by
 """
 
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import (
@@ -17,7 +16,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
-from config.views import api_docs, healthz
+from config.views import api_docs, healthz, public_media
 
 urlpatterns = [
     path("api/v1/", include("api.v1.urls")),
@@ -37,10 +36,13 @@ urlpatterns = [
         SpectacularRedocView.as_view(url_name="schema"),
         name="redoc",
     ),
+    # Public uploads: the media volume is shared with delivery proofs, so the
+    # view decides by prefix. Served in development too, unlike `admin/`, so
+    # the two environments cannot drift apart.
+    path(f"{settings.MEDIA_URL.lstrip('/')}<path:path>", public_media),
 ]
 
 if settings.DEBUG:
     urlpatterns += [
         path("admin/", admin.site.urls),
-        *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
     ]
