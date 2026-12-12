@@ -114,6 +114,50 @@ class TestStoreStatus:
         assert store.is_accepting_orders is False
         assert store.suspended_reason == "Repeated complaints"
 
+    def test_reactivate(self, platform_client, store):
+        store.status = StoreStatus.SUSPENDED
+        store.is_accepting_orders = False
+        store.suspended_reason = "Repeated complaints"
+        store.save(update_fields=["status", "is_accepting_orders", "suspended_reason"])
+
+        response = platform_client.post(
+            reverse("platform:store-reactivate", kwargs={"pk": store.id})
+        )
+
+        assert response.status_code == 200
+        store.refresh_from_db()
+        assert store.status == StoreStatus.ACTIVE
+        assert store.is_accepting_orders is True
+        assert store.suspended_reason == ""
+
+    def test_reactivating_an_active_store_conflicts(self, platform_client, store):
+        response = platform_client.post(
+            reverse("platform:store-reactivate", kwargs={"pk": store.id})
+        )
+
+        assert response.status_code == 409
+
+    def test_reactivating_a_pending_store_conflicts(self, platform_client, store):
+        store.status = StoreStatus.PENDING
+        store.save(update_fields=["status"])
+
+        response = platform_client.post(
+            reverse("platform:store-reactivate", kwargs={"pk": store.id})
+        )
+
+        assert response.status_code == 409
+
+    def test_reactivated_store_returns_to_the_public_list(self, platform_client, api_client, store):
+        store.status = StoreStatus.SUSPENDED
+        store.save(update_fields=["status"])
+        hidden = api_client.get(reverse("public:store-list"))
+        assert store.slug not in [row["slug"] for row in hidden.data["results"]]
+
+        platform_client.post(reverse("platform:store-reactivate", kwargs={"pk": store.id}))
+
+        shown = api_client.get(reverse("public:store-list"))
+        assert store.slug in [row["slug"] for row in shown.data["results"]]
+
     def test_filter_by_status(self, platform_client, store, other_store):
         store.status = StoreStatus.SUSPENDED
         store.save(update_fields=["status"])

@@ -14,6 +14,7 @@ from delivery.views_platform import (
     PlatformCompanyApproveView,
     PlatformCompanyDetailView,
     PlatformCompanyListCreateView,
+    PlatformCompanyReactivateView,
     PlatformCompanySuspendView,
     PlatformDeliveryListView,
 )
@@ -22,6 +23,7 @@ from stores.views_platform import (
     PlatformStoreApproveView,
     PlatformStoreDetailView,
     PlatformStoreListCreateView,
+    PlatformStoreReactivateView,
     PlatformStoreSuspendView,
     PlatformUserDetailView,
     PlatformUserListView,
@@ -42,6 +44,11 @@ urlpatterns = [
         PlatformStoreSuspendView.as_view(),
         name="store-suspend",
     ),
+    path(
+        "stores/<uuid:pk>/reactivate/",
+        PlatformStoreReactivateView.as_view(),
+        name="store-reactivate",
+    ),
     path("companies/", PlatformCompanyListCreateView.as_view(), name="company-list"),
     path(
         "companies/<uuid:pk>/",
@@ -57,6 +64,11 @@ urlpatterns = [
         "companies/<uuid:pk>/suspend/",
         PlatformCompanySuspendView.as_view(),
         name="company-suspend",
+    ),
+    path(
+        "companies/<uuid:pk>/reactivate/",
+        PlatformCompanyReactivateView.as_view(),
+        name="company-reactivate",
     ),
     path("users/", PlatformUserListView.as_view(), name="user-list"),
     path("users/<uuid:pk>/", PlatformUserDetailView.as_view(), name="user-detail"),

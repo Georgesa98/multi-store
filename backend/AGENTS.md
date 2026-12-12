@@ -408,10 +408,12 @@ query is scoped to `request.company`; a foreign id is 404.
 | GET | `stores/{id}/` | full detail |
 | POST | `stores/{id}/approve/` | pending → active |
 | POST | `stores/{id}/suspend/` | `{reason}` |
+| POST | `stores/{id}/reactivate/` | suspended → active, reason cleared |
 | GET/POST | `companies/` | list, filter by status; POST onboards company + owner |
 | GET | `companies/{id}/` | full detail |
 | POST | `companies/{id}/approve/` | pending → active |
 | POST | `companies/{id}/suspend/` | `{reason}`; stops accepting jobs |
+| POST | `companies/{id}/reactivate/` | suspended → active, accepts jobs again |
 | GET | `users/` | `role`, `q` |
 | PATCH | `users/{id}/` | activate/deactivate |
 | GET | `orders/` | every store |
@@ -734,7 +736,7 @@ Recorded so they are not re-litigated by accident.
     `{id}` and `{item_pk}` — to a `Text(summary, description)`, and
     `apply_operation_text` puts that on the operation as a drf-spectacular
     `POSTPROCESSING_HOOKS` entry. The text is central rather than written as
-    `@extend_schema(summary=...)` on each view because there are 150 operations
+    `@extend_schema(summary=...)` on each view because there are 152 operations
     across twenty view modules and most views are class-based with several
     methods; the annotation route fails silently when a new endpoint is added
     without one, while here `tests/test_docs.py` asserts that every operation

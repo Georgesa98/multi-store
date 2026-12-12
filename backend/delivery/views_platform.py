@@ -92,6 +92,17 @@ class PlatformCompanySuspendView(APIView):
         return Response(DeliveryCompanySerializer(company).data)
 
 
+@extend_schema(tags=["Platform companies"])
+class PlatformCompanyReactivateView(APIView):
+    permission_classes = [IsSuperAdmin]
+
+    @extend_schema(request=None, responses=DeliveryCompanySerializer)
+    def post(self, request, pk):
+        company = generics.get_object_or_404(DeliveryCompany.objects.select_related("owner"), pk=pk)
+        company = services.reactivate_company(company)
+        return Response(DeliveryCompanySerializer(company).data)
+
+
 @extend_schema(tags=["Orders and deliveries"])
 class PlatformDeliveryListView(generics.ListAPIView):
     permission_classes = [IsSuperAdmin]

@@ -127,6 +127,18 @@ def suspend_company(company: DeliveryCompany, reason: str) -> DeliveryCompany:
 
 
 @transaction.atomic
+def reactivate_company(company: DeliveryCompany) -> DeliveryCompany:
+    """Lift a suspension. The reason described that suspension, so it goes too."""
+    if company.status != CompanyStatus.SUSPENDED:
+        raise Conflict({"detail": f"Company is {company.status}, not suspended."})
+    company.status = CompanyStatus.ACTIVE
+    company.is_accepting_jobs = True
+    company.suspended_reason = ""
+    company.save(update_fields=["status", "is_accepting_jobs", "suspended_reason", "updated_at"])
+    return company
+
+
+@transaction.atomic
 def invite_company_member(
     *, company: DeliveryCompany, email, full_name, phone="", role=MemberRole.MANAGER
 ):

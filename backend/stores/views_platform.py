@@ -95,6 +95,17 @@ class PlatformStoreSuspendView(APIView):
         return Response(StorePlatformSerializer(store).data)
 
 
+@extend_schema(tags=["Platform stores"])
+class PlatformStoreReactivateView(APIView):
+    permission_classes = [IsSuperAdmin]
+
+    @extend_schema(request=None, responses=StorePlatformSerializer)
+    def post(self, request, pk):
+        store = generics.get_object_or_404(Store.objects.select_related("owner"), pk=pk)
+        store = services.reactivate_store(store)
+        return Response(StorePlatformSerializer(store).data)
+
+
 @extend_schema(tags=["Users"])
 class PlatformUserListView(generics.ListAPIView):
     permission_classes = [IsSuperAdmin]

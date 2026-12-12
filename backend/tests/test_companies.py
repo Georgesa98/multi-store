@@ -117,6 +117,29 @@ class TestCompanyStatus:
         assert company.is_accepting_jobs is False
         assert company.suspended_reason == "Lost parcels"
 
+    def test_reactivate(self, platform_client, company):
+        company.status = CompanyStatus.SUSPENDED
+        company.is_accepting_jobs = False
+        company.suspended_reason = "Lost parcels"
+        company.save(update_fields=["status", "is_accepting_jobs", "suspended_reason"])
+
+        response = platform_client.post(
+            reverse("platform:company-reactivate", kwargs={"pk": company.id})
+        )
+
+        assert response.status_code == 200
+        company.refresh_from_db()
+        assert company.status == CompanyStatus.ACTIVE
+        assert company.is_accepting_jobs is True
+        assert company.suspended_reason == ""
+
+    def test_reactivating_an_active_company_conflicts(self, platform_client, company):
+        response = platform_client.post(
+            reverse("platform:company-reactivate", kwargs={"pk": company.id})
+        )
+
+        assert response.status_code == 409
+
     def test_admin_cannot_approve_own_company(self, company_client, company):
         company.status = CompanyStatus.PENDING
         company.save(update_fields=["status"])

@@ -4096,6 +4096,42 @@ paths:
       summary: Suspend a store
       description: Requires a reason. The store leaves the public list and stops accepting
         orders.
+  /api/v1/platform/stores/{id}/reactivate/:
+    post:
+      operationId: platform_stores_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Platform stores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePlatform'
+          description: ''
+        '429':
+          description: Too many requests for this endpoint. `Retry-After` carries
+            the number of seconds to wait before retrying.
+          headers:
+            Retry-After:
+              description: Seconds until the next request is allowed.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Reactivate a store
+      description: '`suspended` back to `active`: the store returns to the public
+        list, accepts orders again, and its suspension reason is cleared.'
   /api/v1/platform/companies/:
     get:
       operationId: platform_companies_list
@@ -4300,6 +4336,42 @@ paths:
                 $ref: '#/components/schemas/ApiError'
       summary: Suspend a delivery company
       description: Requires a reason. Suspension stops the company accepting new jobs.
+  /api/v1/platform/companies/{id}/reactivate/:
+    post:
+      operationId: platform_companies_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Platform companies
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryCompany'
+          description: ''
+        '429':
+          description: Too many requests for this endpoint. `Retry-After` carries
+            the number of seconds to wait before retrying.
+          headers:
+            Retry-After:
+              description: Seconds until the next request is allowed.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Reactivate a delivery company
+      description: '`suspended` back to `active`: the company accepts new jobs again
+        and its suspension reason is cleared.'
   /api/v1/platform/users/:
     get:
       operationId: platform_users_list

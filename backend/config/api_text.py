@@ -451,6 +451,11 @@ OPERATIONS: dict[tuple[str, str], Text] = {
         "Suspend a store",
         "Requires a reason. The store leaves the public list and stops accepting orders.",
     ),
+    ("POST", "/api/v1/platform/stores/{id}/reactivate/"): Text(
+        "Reactivate a store",
+        "`suspended` back to `active`: the store returns to the public list, accepts "
+        "orders again, and its suspension reason is cleared.",
+    ),
     ("GET", "/api/v1/platform/companies/"): Text(
         "List delivery companies",
         "Every delivery company, whatever its status.",
@@ -470,6 +475,11 @@ OPERATIONS: dict[tuple[str, str], Text] = {
     ("POST", "/api/v1/platform/companies/{id}/suspend/"): Text(
         "Suspend a delivery company",
         "Requires a reason. Suspension stops the company accepting new jobs.",
+    ),
+    ("POST", "/api/v1/platform/companies/{id}/reactivate/"): Text(
+        "Reactivate a delivery company",
+        "`suspended` back to `active`: the company accepts new jobs again and its "
+        "suspension reason is cleared.",
     ),
     ("GET", "/api/v1/platform/users/"): Text(
         "List users",

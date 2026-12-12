@@ -116,6 +116,25 @@ def suspend_store(store: Store, reason: str) -> Store:
 
 
 @transaction.atomic
+def reactivate_store(store: Store) -> Store:
+    """Lift a suspension. The reason described that suspension, so it goes too."""
+    if store.status != StoreStatus.SUSPENDED:
+        raise Conflict({"detail": f"Store is {store.status}, not suspended."})
+    store.status = StoreStatus.ACTIVE
+    store.is_accepting_orders = True
+    store.suspended_reason = ""
+    store.save(
+        update_fields=[
+            "status",
+            "is_accepting_orders",
+            "suspended_reason",
+            "updated_at",
+        ]
+    )
+    return store
+
+
+@transaction.atomic
 def replace_opening_hours(store: Store, rows: list[dict]) -> list[OpeningHours]:
     """Bulk replace: whatever is not in `rows` is removed."""
     store.opening_hours.all().delete()
