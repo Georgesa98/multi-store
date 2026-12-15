@@ -111,4 +111,9 @@ class SessionController extends GetxController {
     await _storage.clear();
     currentUser.value = null;
   }
+
+  /// يُمسح التوكن المحلي فقط — دون استدعاء الخادم (مثلاً عند انقطاع الشبكة).
+  Future<void> abandonLocalSession() async {
+    await _clearLocalSession();
+  }
 }

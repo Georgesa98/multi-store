@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/media_url.dart';
 import '../models/store_public.dart';
 
 /// شعار المتجر، أو الحرف الأول منه عندما لا يوجد شعار.
-///
-/// الصور تُطلب من `/media/` على الخادم، وهي غير مضمونة الوجود، لذلك لكل صورة
-/// بديل محلي بدل أيقونة مكسورة.
 class StoreAvatar extends StatelessWidget {
   const StoreAvatar({super.key, required this.store, this.size = 52});
 
@@ -37,7 +35,7 @@ class StoreAvatar extends StatelessWidget {
         height: size,
         child: store.hasLogo
             ? Image.network(
-                store.logo,
+                resolveMediaUrl(store.logo),
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => fallback,
               )

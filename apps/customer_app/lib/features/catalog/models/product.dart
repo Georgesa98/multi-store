@@ -33,8 +33,12 @@ class ProductSummary {
   final int ratingCount;
   final int soldCount;
 
-  /// الصور تُخدَم من `/media/` وهي غير مضمونة، فلا نعرض إلا رابطاً كاملاً.
-  bool get hasImage => image.startsWith('http://') || image.startsWith('https://');
+  bool get hasImage =>
+      image.trim().isNotEmpty &&
+      (image.startsWith('http://') ||
+          image.startsWith('https://') ||
+          image.startsWith('media/') ||
+          image.startsWith('/media/'));
 
   /// متاح للطلب فعلاً: الكمية موجودة والمنتج غير مخفي.
   bool get isOrderable => inStock && isAvailable;
@@ -124,12 +128,18 @@ class ProductPhoto {
   final String image;
   final String alt;
 
-  bool get hasUrl => image.startsWith('http://') || image.startsWith('https://');
+  bool get hasUrl =>
+      image.trim().isNotEmpty &&
+      (image.startsWith('http://') ||
+          image.startsWith('https://') ||
+          image.startsWith('media/') ||
+          image.startsWith('/media/'));
 
   factory ProductPhoto.fromJson(Map<String, dynamic> json) {
+    final url = readNullableString(json['url']) ?? readNullableString(json['image']) ?? '';
     return ProductPhoto(
       id: readString(json['id']),
-      image: readString(json['image']),
+      image: url,
       alt: readString(json['alt']),
     );
   }

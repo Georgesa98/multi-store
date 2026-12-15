@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/utils/media_url.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../cart/controllers/cart_session_controller.dart';
@@ -60,6 +61,49 @@ class ProductDetailView extends GetView<ProductDetailController> {
   }
 }
 
+class _ProductHero extends StatelessWidget {
+  const _ProductHero({required this.detail});
+
+  final ProductDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final product = detail.product;
+    final urls = <String>[];
+
+    void add(String? raw) {
+      if (!hasResolvableMediaUrl(raw)) return;
+      final resolved = resolveMediaUrl(raw);
+      if (!urls.contains(resolved)) urls.add(resolved);
+    }
+
+    add(product.image);
+    for (final photo in detail.images) {
+      add(photo.image);
+    }
+
+    if (urls.isEmpty) {
+      return ProductImage(url: '', initial: product.initial, size: 220);
+    }
+    if (urls.length == 1) {
+      return ProductImage(url: urls.first, initial: product.initial, size: 220);
+    }
+
+    return SizedBox(
+      height: 220,
+      width: 220,
+      child: PageView.builder(
+        itemCount: urls.length,
+        itemBuilder: (context, index) => ProductImage(
+          url: urls[index],
+          initial: product.initial,
+          size: 220,
+        ),
+      ),
+    );
+  }
+}
+
 class _Body extends GetView<ProductDetailController> {
   const _Body({required this.detail, required this.currency});
 
@@ -77,13 +121,7 @@ class _Body extends GetView<ProductDetailController> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
-        Center(
-          child: ProductImage(
-            url: product.image,
-            initial: product.initial,
-            size: 220,
-          ),
-        ),
+        Center(child: _ProductHero(detail: detail)),
         const SizedBox(height: 18),
         Text(
           product.name,

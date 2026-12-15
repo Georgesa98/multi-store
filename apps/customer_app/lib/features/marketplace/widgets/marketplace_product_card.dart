@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/utils/media_url.dart';
 import '../../../core/utils/money.dart';
 import '../../catalog/models/product.dart';
 import '../models/marketplace_product.dart';
@@ -49,7 +50,8 @@ class MarketplaceProductCard extends StatelessWidget {
                         if (store.hasLogo)
                           CircleAvatar(
                             radius: 8,
-                            backgroundImage: NetworkImage(store.logo),
+                            backgroundImage:
+                                NetworkImage(resolveMediaUrl(store.logo)),
                           )
                         else
                           CircleAvatar(
@@ -146,7 +148,7 @@ class _GridProductImage extends StatelessWidget {
     if (!product.hasImage) return fallback;
 
     return Image.network(
-      product.image,
+      resolveMediaUrl(product.image),
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,

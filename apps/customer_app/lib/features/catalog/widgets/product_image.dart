@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/utils/media_url.dart';
 
 /// صورة منتج، أو الحرف الأول منه عندما لا توجد صورة.
-///
-/// الخادم يرسل مساراً نسبياً إلى `/media/` وهو غير مخدوم في الإنتاج، فنطلب
-/// رابطاً كاملاً فقط ونعرض بديلاً محلياً بدل أيقونة مكسورة.
 class ProductImage extends StatelessWidget {
   const ProductImage({
     super.key,
@@ -34,7 +32,8 @@ class ProductImage extends StatelessWidget {
         ),
       ),
     );
-    final hasUrl = url.startsWith('http://') || url.startsWith('https://');
+    final resolved = resolveMediaUrl(url);
+    final hasUrl = hasResolvableMediaUrl(url);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.2),
@@ -43,7 +42,7 @@ class ProductImage extends StatelessWidget {
         height: size,
         child: hasUrl
             ? Image.network(
-                url,
+                resolved,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => fallback,
                 loadingBuilder: (context, child, progress) =>
