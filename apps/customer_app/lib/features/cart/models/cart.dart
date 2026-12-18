@@ -84,7 +84,11 @@ class CartLineVariant {
           : label.trim();
 
   bool get hasImage =>
-      image.startsWith('http://') || image.startsWith('https://');
+      image.trim().isNotEmpty &&
+      (image.startsWith('http://') ||
+          image.startsWith('https://') ||
+          image.startsWith('media/') ||
+          image.startsWith('/media/'));
 
   String get initial => productName.trim().isEmpty
       ? '؟'

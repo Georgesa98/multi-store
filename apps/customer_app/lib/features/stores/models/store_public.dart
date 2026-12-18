@@ -30,9 +30,12 @@ class StorePublic {
 
   String get initial => name.trim().isEmpty ? '؟' : name.trim().substring(0, 1);
 
-  /// لا نطلب إلا عنواناً كاملاً. الخادم قد يرسل مساراً نسبياً، و`/media/`
-  /// غير مخدوم في الإنتاج بعد، فالشعار البديل أصدق من أيقونة مكسورة.
-  bool get hasLogo => logo.startsWith('http://') || logo.startsWith('https://');
+  bool get hasLogo =>
+      logo.trim().isNotEmpty &&
+      (logo.startsWith('http://') ||
+          logo.startsWith('https://') ||
+          logo.startsWith('media/') ||
+          logo.startsWith('/media/'));
 
   factory StorePublic.fromJson(Map<String, dynamic> json) {
     return StorePublic(

@@ -36,7 +36,11 @@ class PublicStoreBrief {
   String get initial => name.trim().isEmpty ? '؟' : name.trim().substring(0, 1);
 
   bool get hasLogo =>
-      logo.startsWith('http://') || logo.startsWith('https://');
+      logo.trim().isNotEmpty &&
+      (logo.startsWith('http://') ||
+          logo.startsWith('https://') ||
+          logo.startsWith('media/') ||
+          logo.startsWith('/media/'));
 
   factory PublicStoreBrief.fromJson(Map<String, dynamic> json) {
     return PublicStoreBrief(

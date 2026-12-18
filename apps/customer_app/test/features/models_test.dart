@@ -35,7 +35,7 @@ void main() {
       expect(store.hasLogo, isFalse);
     });
 
-    test('hasLogo يتطلب عنواناً كاملاً لا مساراً نسبياً', () {
+    test('hasLogo يقبل المسار النسبي أو الرابط الكامل', () {
       final relative = StorePublic.fromJson({
         'id': '1',
         'slug': 's',
@@ -49,7 +49,7 @@ void main() {
         'logo': 'https://host/media/logos/s.png',
       });
 
-      expect(relative.hasLogo, isFalse);
+      expect(relative.hasLogo, isTrue);
       expect(absolute.hasLogo, isTrue);
     });
   });

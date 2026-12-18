@@ -64,17 +64,17 @@ void main() {
       expect(product.isOrderable, isFalse);
     });
 
-    test('صورة بالمسار النسبي لا تُطلب', () {
+    test('صورة بالمسار النسبي تُعدّ صالحة للعرض', () {
       final relative = ProductSummary.fromJson({
         ..._summaryJson(),
-        'image': 'media/products/a.png',
+        'image': 'media/catalog/products/a.png',
       });
       final absolute = ProductSummary.fromJson({
         ..._summaryJson(),
         'image': 'https://host/media/products/a.png',
       });
 
-      expect(relative.hasImage, isFalse);
+      expect(relative.hasImage, isTrue);
       expect(absolute.hasImage, isTrue);
     });
 
@@ -104,7 +104,7 @@ void main() {
           },
         ],
         'images': [
-          {'id': 'i1', 'image': 'https://host/media/p.jpg', 'alt': 'بيتزا'},
+          {'id': 'i1', 'url': 'https://host/media/p.jpg', 'alt': 'بيتزا'},
         ],
       });
 
