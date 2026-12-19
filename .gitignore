@@ -61,3 +61,6 @@ yarn-error.log*
 .packages
 build/
 *.iml
+
+# Office lock files
+~$*
