@@ -64,3 +64,5 @@ build/
 
 # Office lock files
 ~$*
+
+~WRL*.tmp
