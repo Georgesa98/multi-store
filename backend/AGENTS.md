@@ -689,26 +689,33 @@ Recorded so they are not re-litigated by accident.
     generator to the committed `schema.yml`, so a forgotten `spectacular` run
     fails the suite instead of the page lying.
 
-39. **Deployment is one image and one compose file, and the image is the
-    backend's own.** `backend/Dockerfile` (Python 3.14 slim, non-root) builds
+39. **Deployment is one compose file with two images; the public entry is the
+    dashboard's nginx.** `backend/Dockerfile` (Python 3.14 slim, non-root) builds
     once and runs as `api`, `worker` or `beat` through
     `backend/docker-entrypoint.sh`; the api role migrates, collects static and
     serves ASGI with daphne — gunicorn is out because the tracking socket needs
     ASGI. Static files are served by WhiteNoise from that same container, so
-    `/api/docs/` needs no Nginx and no second deploy. `docker-compose.yml` at the
-    repository root adds Postgres 16, Redis and the three roles, publishes no
-    host port, and is the artifact Coolify deploys; `/healthz/` exists for its
-    healthchecks and is exempt from `SECURE_SSL_REDIRECT` so the check does not
-    chase a 301 into a TLS handshake that cannot happen inside the container.
-    The live host is **`multi-store.georgesalebe.me`**, and the compose defaults
-    now name it: `ALLOWED_HOSTS` carries it plus `localhost`/`127.0.0.1` so the
-    container's own healthcheck is not a `DisallowedHost`, `CSRF_TRUSTED_ORIGINS`
-    carries `https://` for it, and `SECURE_SSL_REDIRECT` defaults to True because
-    Traefik terminates TLS and forwards `X-Forwarded-Proto`. A plain-http local
-    `docker compose up` therefore passes `SECURE_SSL_REDIRECT=False`, and the
-    local override publishes the API on **8010** so it can never be confused
-    with the container port or with the Coolify dashboard, which owns host port
-    8000 on a Coolify box.
+    `/api/docs/` needs no separate server for Django assets.
+    `apps/store_web/Dockerfile` builds the Vite dashboard and serves it with
+    nginx, which proxies `/api/`, `/static/`, `/media/`, `/healthz/` and `/ws/`
+    to `api:8000`; the SPA is built with `VITE_API_BASE_URL=/api/v1` so it calls
+    the API same-origin and needs no CORS. `docker-compose.yml` at the
+    repository root adds Postgres 16, Redis, the three backend roles and `web`,
+    publishes no host port, and is the artifact Coolify deploys with its domain
+    on `web:80` only (never on `api`); `/healthz/` exists for healthchecks and
+    is exempt from `SECURE_SSL_REDIRECT` so the check does not chase a 301 into
+    a TLS handshake that cannot happen inside the container. The live host is
+    **`multi-store.georgesalebe.me`**, and the compose defaults now name it:
+    `ALLOWED_HOSTS` carries it plus `localhost`/`127.0.0.1` so the container's
+    own healthcheck is not a `DisallowedHost`, `CSRF_TRUSTED_ORIGINS`,
+    `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` carry `https://` for it, and
+    `SECURE_SSL_REDIRECT` defaults to True because Traefik terminates TLS and
+    forwards `X-Forwarded-Proto` (nginx passed that header through — overwriting
+    it with `$scheme` would loop). A plain-http local compose run therefore
+    passes `SECURE_SSL_REDIRECT=False`, and the local override publishes the app
+    on **8020** and the API directly on **8010**, so neither can be confused
+    with the container ports or with the Coolify dashboard, which owns host
+    port 8000 on a Coolify box.
 
 40. **The database password belongs to the volume, so it is required and it
     fails loudly.** `SECRET_KEY` and `POSTGRES_PASSWORD` are `${VAR:?}` in

@@ -1,19 +1,26 @@
-# Local override: publishes the API on the host so a browser can reach it.
+# Local override: publishes the web and API ports on the host so a browser can
+# reach them. (`web` already proxies /api/ to api:8000 inside the network; the
+# 8010 mapping is only for hitting the API/docs directly.)
 #
 # The base file deliberately publishes nothing — Coolify's Traefik owns the
 # ingress in production, and on a Coolify host port 8000 already belongs to the
 # Coolify dashboard, so a stray host port there collides with the proxy.
-# Locally there is no Traefik, so without this mapping the stack has no URL:
+# Locally there is no Traefik, so without these mappings the stack has no URL:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#   App/API  http://localhost:8020/
 #
-# 8010 rather than 8000 for two reasons: `runserver` already owns 8000 on a
+# 8010 rather than 8000 for the API: `runserver` already owns 8000 on a
 # developer machine, and 8000 is the *container* port — keeping the two apart
 # makes it obvious which one a URL is talking about.
 #
 # Only `ports` is added; the base `expose` stays and is harmless.
 
 services:
+  web:
+    ports:
+      - "8020:80"
+
   api:
     ports:
       - "8010:8000"

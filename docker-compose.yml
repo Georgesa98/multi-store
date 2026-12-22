@@ -1,25 +1,27 @@
-# Multi-Store — API, workers, Postgres and Redis in one file.
+# Multi-Store — dashboard, API, workers, Postgres and Redis in one file.
 #
 # Deployed at https://multi-store.georgesalebe.me (DNS already points here).
 #
 # Local:    docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#           App/API   http://localhost:8020/   (web proxies /api/ to api:8000)
 #           API       http://localhost:8010/api/v1/
-#           Docs      http://localhost:8010/api/docs/   (credentials from .env)
-#           Health    http://localhost:8010/healthz/
+#           Docs      http://localhost:8020/api/docs/   (credentials from .env)
+#           Health    http://localhost:8020/healthz/
 #
 # Coolify:  create a Docker Compose resource from this repository, leave the
 #           compose path at /docker-compose.yml, add the variables below under
 #           Environment Variables, then under Domains add a domain for the
-#           `api` service: https://multi-store.georgesalebe.me:8000
-#           The :8000 suffix is the container port daphne listens on; the public
-#           request still uses 443. Do not publish that port as a host port —
-#           Coolify's docs are explicit that a published port bypasses proxy
-#           routing (and there is a `local` override for exactly that reason).
+#           `web` service: https://multi-store.georgesalebe.me:80
+#           The :80 suffix is the container port nginx listens on; the public
+#           request still uses 443. Do not add the domain to `api` and do not
+#           publish any port as a host port — Coolify's docs are explicit that
+#           a published port bypasses proxy routing (and there is a `local`
+#           override for exactly that reason).
 #
 # Nothing here publishes a port to the host: the proxy terminates TLS and
-# reaches `api` over the compose network. Note that on a Coolify host, port
-# 8000 is Coolify's own dashboard, not this API — it is reachable only through
-# the domain.
+# reaches `web`, which serves the dashboard and proxies /api/ to `api` over the
+# compose network. Note that on a Coolify host, port 8000 is Coolify's own
+# dashboard, not this API — it is reachable only through the domain.
 
 name: multi-store
 
@@ -48,10 +50,11 @@ x-app: &app
     REDIS_URL: redis://redis:6379/0
     CELERY_BROKER_URL: redis://redis:6379/1
     CELERY_RESULT_BACKEND: redis://redis:6379/2
-    # Browser origins for the dashboard (not the API host) and the base URL
-    # password-reset links point at; neither client is deployed yet.
-    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    # Public origins of the combined site. The dashboard is served from the same
+    # origin as the API (nginx proxies /api/), so CORS is only a safety net and
+    # password-reset links point at the site root.
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://multi-store.georgesalebe.me}
+    FRONTEND_URL: ${FRONTEND_URL:-https://multi-store.georgesalebe.me}
     REPORT_TIME_ZONE: ${REPORT_TIME_ZONE:-Asia/Damascus}
     # Empty credentials hide the docs (404) in production. Set both.
     DOCS_AUTH_USER: ${DOCS_AUTH_USER:-}
@@ -110,6 +113,20 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  web:
+    build:
+      context: ./apps/store_web
+      args:
+        # Baked into the SPA at build time; nginx proxies this prefix to `api`.
+        VITE_API_BASE_URL: /api/v1
+    image: multi-store-web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
 
   worker:
     <<: *app

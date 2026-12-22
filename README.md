@@ -91,23 +91,27 @@ python manage.py runserver
 
 ## Deploying (Docker Compose / Coolify)
 
-`docker-compose.yml` at the repository root runs the whole stack — Postgres 16,
-Redis, the API, a Celery worker and beat — from one image built by
-`backend/Dockerfile`.
+`docker-compose.yml` at the repository root runs the whole product — Postgres
+16, Redis, the React dashboard (served by nginx), the API, a Celery worker and
+beat. The API/worker/beat image is built by `backend/Dockerfile`; the dashboard
+image is built by `apps/store_web/Dockerfile` and proxies `/api/`, `/static/`,
+`/media/`, `/healthz/` and `/ws/` to `api:8000`, so everything is served from
+one origin.
 
 ```powershell
 Copy-Item .env.example .env    # then fill SECRET_KEY, POSTGRES_PASSWORD, DOCS_AUTH_PASSWORD
 $env:SECURE_SSL_REDIRECT="False"   # the committed .env is set for https
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
-# API    http://localhost:8010/api/v1/
-# Docs   http://localhost:8010/api/docs/     basic auth from .env
-# Health http://localhost:8010/healthz/
+# App    http://localhost:8020/
+# API    http://localhost:8020/api/v1/   (direct: http://localhost:8010/api/v1/)
+# Docs   http://localhost:8020/api/docs/  basic auth from .env
+# Health http://localhost:8020/healthz/
 ```
 
 The base file publishes no host port, because in production Coolify's Traefik
 owns the ingress and a leftover host port collides with it. The `local` override
-adds the `8010:8000` mapping that makes the URLs above true — 8010 rather than
-8000 because `runserver` already owns 8000 on a developer machine.
+adds `8020:80` for `web` (and `8010:8000` for direct API access); 8010 rather
+than 8000 because `runserver` already owns 8000 on a developer machine.
 
 `SECRET_KEY` and `POSTGRES_PASSWORD` are declared `${VAR:?}` in the compose file,
 so a deploy that leaves either empty stops with an error instead of running with
@@ -119,22 +123,25 @@ resource from this repository, keep the compose path at `/docker-compose.yml`,
 paste the variables from `.env.example`, and under **Domains** add
 
 ```
-https://multi-store.georgesalebe.me:8000
+https://multi-store.georgesalebe.me:80
 ```
 
-for the **`api`** service. The `:8000` is the internal container port Coolify
-routes to — public requests still arrive on 443, so the URL in the address bar
-has no port. Coolify's docs say not to publish `ports:` for a proxied service,
-which is why the mapping lives in `docker-compose.local.yml` instead.
+for the **`web`** service — not `api`. The `:80` is the internal container port
+nginx listens on; public requests still arrive on 443, so the URL in the address
+bar has no port. Coolify's docs say not to publish `ports:` for a proxied
+service, which is why the mapping lives in `docker-compose.local.yml` instead.
 
-That `:8000` is also a common misreading: it is **not** a public port. On a
-Coolify host, port 8000 is the Coolify dashboard itself — `http://<host>:8000`
-opens Coolify's login, never this API. `ALLOWED_HOSTS` carries the hostname plus
-loopback so the container's own healthcheck is not a `DisallowedHost`,
-migrations run at container start, and uploads live in the `media` volume, which
-must survive deploys.
+The React dashboard is built with `VITE_API_BASE_URL=/api/v1`, so it calls the
+API on its own origin; the public API base is
+**`https://multi-store.georgesalebe.me/api/v1/`** (also the base for the Flutter
+customer app via `--dart-define=API_BASE_URL=...`) and the tracking socket is
+`wss://multi-store.georgesalebe.me/ws/delivery/{id}/?ticket=...`. `api` is never
+given a public domain; only `web` is reachable from Traefik. `ALLOWED_HOSTS`
+carries the hostname plus loopback so the container's own healthcheck is not a
+`DisallowedHost`, migrations run at container start, and uploads live in the
+`media` volume, which must survive deploys.
 
-One image, three commands (`backend/docker-entrypoint.sh`):
+The backend image serves three roles (`backend/docker-entrypoint.sh`):
 
 | Role | Command | Does |
 |---|---|---|
